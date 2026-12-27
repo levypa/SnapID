@@ -1,397 +1,484 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Documentação da API - SnapID</title>
-    <link rel="icon" href="https://opengptx.com.br/wp-content/uploads/2025/03/cropped-logo-ico-e1741383241280-32x32.png"
-        sizes="32x32" />
+    <title>Documentação da API & Playground — SnapID</title>
+    <meta name="description" content="Referência completa da API REST SnapID com exemplos personalizados e Playground interativo para testar endpoints no navegador.">
+    <link rel="stylesheet" href="/assets/theme.css">
+    <link rel="stylesheet" href="/legal-modal.css">
     <style>
-        body {
-            font-family: monospace;
-            max-width: 800px;
+        .docs-layout {
+            display: grid;
+            grid-template-columns: 260px 1fr;
+            gap: 32px;
+            max-width: 1280px;
             margin: 0 auto;
-            padding: 20px;
-            background: #f4f4f4;
-            color: #333;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
+            padding: 28px 24px 72px;
+            align-items: start;
         }
-
-        .content {
-            flex: 1;
+        .docs-sidebar {
+            position: sticky;
+            top: calc(var(--nav-height) + 20px);
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 16px;
+            max-height: calc(100vh - 104px);
+            overflow-y: auto;
         }
-
-        h1 {
-            border-bottom: 2px solid #333;
+        .docs-nav-group {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            font-weight: 700;
+            margin: 14px 0 6px 8px;
+        }
+        .docs-nav-group:first-of-type { margin-top: 8px; }
+        .docs-nav-link {
+            display: block;
+            padding: 7px 10px;
+            border-radius: var(--radius-sm);
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+        .docs-nav-link:hover {
+            background: var(--bg-elevated);
+            color: var(--text-primary);
+        }
+        .docs-section {
+            margin-bottom: 44px;
+            scroll-margin-top: calc(var(--nav-height) + 20px);
+        }
+        .docs-section h2 {
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            margin-bottom: 10px;
             padding-bottom: 10px;
+            border-bottom: 1px solid var(--border);
         }
-
-        h2 {
-            margin-top: 30px;
-            border-bottom: 1px solid #ccc;
+        .docs-section h3 {
+            font-size: 1.05rem;
+            font-weight: 700;
+            margin: 22px 0 8px;
         }
-
-        pre {
-            background: #fff;
-            padding: 15px;
-            border: 1px solid #ddd;
-            overflow-x: auto;
+        .docs-section p {
+            color: var(--text-secondary);
+            font-size: 0.92rem;
+            margin-bottom: 12px;
         }
-
-        .endpoint {
-            font-weight: bold;
-            color: #0056b3;
+        .endpoint-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            padding: 6px 12px;
+            font-family: var(--font-mono);
+            font-size: 0.84rem;
+            margin: 8px 0 12px;
         }
-
         .method {
-            font-weight: bold;
-            color: #d63384;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 0.74rem;
         }
+        .m-get { background: rgba(56, 189, 248, 0.16); color: #38bdf8; }
+        .m-post { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+        .m-put { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+        .m-delete { background: rgba(239, 68, 68, 0.16); color: #f87171; }
 
-        .nav {
-            margin-bottom: 20px;
+        .playground-card {
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.06), rgba(16, 185, 129, 0.05));
+            border: 1px solid var(--cyan-border);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            margin-bottom: 36px;
         }
-
-        .nav a {
-            margin-right: 15px;
-            color: #333;
-            text-decoration: none;
-            border-bottom: 1px solid #333;
+        .pg-output {
+            background: var(--bg-code);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 14px;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            max-height: 320px;
+            overflow: auto;
+            white-space: pre-wrap;
+            color: #e4e4e7;
         }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 15px 0;
-        }
-
-        th,
-        td {
-            border: 1px solid #ddd;
-            padding: 10px;
-            text-align: left;
-        }
-
-        th {
-            background: #f0f0f0;
-        }
-
-        .param-required {
-            color: #d63384;
-            font-weight: bold;
-        }
-
-        .param-optional {
-            color: #6c757d;
-        }
-
-        .summary {
-            background: #e9ecef;
-            padding: 15px;
-            border-radius: 6px;
-            margin: 20px 0;
-        }
-
-        .summary h3 {
-            margin-top: 0;
-        }
-
-        footer {
-            text-align: center;
-            padding: 20px;
-            border-top: 1px solid #ccc;
-            margin-top: 40px;
-            color: #636e72;
-            font-size: 0.9rem;
-        }
-
-        footer a {
-            color: #0984e3;
-            text-decoration: none;
-        }
-
-        footer a:hover {
-            text-decoration: underline;
+        @media (max-width: 900px) {
+            .docs-layout { grid-template-columns: 1fr; }
+            .docs-sidebar { position: static; max-height: none; }
         }
     </style>
 </head>
-
 <body>
-    <div class="content">
-        <div class="nav">
-            <a href="/">← Voltar para o App</a>
-        </div>
+    <div id="snap-navbar"></div>
 
-        <h1>API SnapID</h1>
-        <p>Uma API minimalista para hospedagem de imagens.</p>
+    <div class="docs-layout">
+        <!-- Sidebar -->
+        <aside class="docs-sidebar">
+            <input class="form-input" id="docs-search" placeholder="Filtrar seções..." style="padding:8px 10px;font-size:0.84rem;margin-bottom:10px;">
+            <div class="docs-nav-group">Comece Aqui</div>
+            <a class="docs-nav-link" href="#playground">⚡ API Playground</a>
+            <a class="docs-nav-link" href="#quickstart">Quickstart (30 dias grátis)</a>
+            <a class="docs-nav-link" href="#auth">Autenticação</a>
+            <div class="docs-nav-group">Arquivos</div>
+            <a class="docs-nav-link" href="#upload">Upload Direto (até 10 GB)</a>
+            <a class="docs-nav-link" href="#resumable">Upload Resumable (GCS)</a>
+            <a class="docs-nav-link" href="#files-crud">Listar, Detalhar & Excluir</a>
+            <a class="docs-nav-link" href="#signed-urls">URLs Assinadas & Slugs</a>
+            <div class="docs-nav-group">Organização & Conta</div>
+            <a class="docs-nav-link" href="#albums">Álbuns Virtuais (CRUD)</a>
+            <a class="docs-nav-link" href="#account-api">Conta, Uso & Exclusão</a>
+            <a class="docs-nav-link" href="#errors">Códigos de Erro & Ciclo</a>
+        </aside>
 
-        <div class="summary">
-            <h3>📋 Resumo dos Endpoints</h3>
-            <table>
-                <tr>
-                    <th>Método</th>
-                    <th>Endpoint</th>
-                    <th>Descrição</th>
-                </tr>
-                <tr>
-                    <td><span class="method">POST</span></td>
-                    <td><span class="endpoint">/api/key</span></td>
-                    <td>Gerar nova Chave de API</td>
-                </tr>
-                <tr>
-                    <td><span class="method">POST</span></td>
-                    <td><span class="endpoint">/upload</span></td>
-                    <td>Enviar imagem</td>
-                </tr>
-                <tr>
-                    <td><span class="method">GET</span></td>
-                    <td><span class="endpoint">/api/my-images</span></td>
-                    <td>Listar minhas imagens</td>
-                </tr>
-                <tr>
-                    <td><span class="method">GET</span></td>
-                    <td><span class="endpoint">/image/:id</span></td>
-                    <td>Obter detalhes de uma imagem</td>
-                </tr>
-                <tr>
-                    <td><span class="method">DELETE</span></td>
-                    <td><span class="endpoint">/image/:id</span></td>
-                    <td>Excluir uma imagem</td>
-                </tr>
-            </table>
-        </div>
+        <!-- Content -->
+        <main>
+            <div class="flex items-center justify-between gap-2 mb-3" style="flex-wrap:wrap;">
+                <div>
+                    <span class="badge badge-cyan">REST API v2 · JSON</span>
+                    <h1 style="font-size:2rem;font-weight:800;letter-spacing:-0.03em;margin-top:6px;">Documentação da API SnapID</h1>
+                </div>
+                <label class="flex items-center gap-2 text-secondary" style="font-size:0.84rem;cursor:pointer;">
+                    <input type="checkbox" id="toggle-real-key" checked>
+                    Preencher exemplos com minha API Key
+                </label>
+            </div>
 
-        <h2>1. Autenticação - Gerar Chave de API</h2>
-        <p>Obtenha uma Chave de API para começar a enviar imagens. A chave é um UUID único que identifica você no
-            sistema.</p>
-        <p><span class="method">POST</span> <span class="endpoint">/api/key</span></p>
+            <!-- INTERACTIVE API PLAYGROUND -->
+            <section id="playground" class="playground-card docs-section">
+                <div class="flex items-center justify-between gap-2 mb-2" style="flex-wrap:wrap;">
+                    <div>
+                        <span class="badge badge-success">Interativo</span>
+                        <h2 style="border:none;margin:6px 0 2px;padding:0;font-size:1.3rem;">API Playground — Teste agora no navegador</h2>
+                        <p style="margin:0;">Execute chamadas reais contra sua conta SnapID e inspecione a resposta JSON na hora.</p>
+                    </div>
+                    <button class="btn btn-secondary btn-sm hidden" id="pg-login-btn" onclick="SnapID.openAuthModal('register')">Criar Conta Grátis para Testar</button>
+                </div>
 
-        <p><strong>Exemplo de requisição:</strong></p>
-        <pre>
-curl -X POST http://localhost:3000/api/key
-        </pre>
+                <div class="form-row mt-2">
+                    <div class="form-group">
+                        <label class="form-label">Endpoint</label>
+                        <select class="form-select mono" id="pg-endpoint">
+                            <option value="GET /api/account/me">GET /api/account/me — Status da Conta e Trial</option>
+                            <option value="GET /api/usage">GET /api/usage — Uso de Armazenamento</option>
+                            <option value="GET /api/files">GET /api/files — Listar Meus Arquivos</option>
+                            <option value="GET /api/albums">GET /api/albums — Listar Meus Álbuns</option>
+                            <option value="POST /api/albums">POST /api/albums — Criar Novo Álbum</option>
+                            <option value="POST /upload">POST /upload — Enviar Arquivo Real</option>
+                            <option value="GET /api/plans">GET /api/plans — Listar Planos (Público)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">API Key usada na requisição</label>
+                        <input class="form-input mono" id="pg-key" placeholder="sk_...">
+                    </div>
+                </div>
 
-        <p><strong>Resposta de sucesso (200):</strong></p>
-        <pre>
-{
-  "success": true,
-  "apiKey": "550e8400-e29b-41d4-a716-446655440000"
-}
-        </pre>
+                <div id="pg-body-wrap" class="form-group hidden">
+                    <label class="form-label">Body JSON</label>
+                    <textarea class="form-textarea mono" id="pg-body" rows="3">{"name": "Meu Álbum Teste", "description": "Criado pelo Playground"}</textarea>
+                </div>
 
-        <h2>2. Enviar Imagem</h2>
-        <p>Envie um arquivo de imagem (multipart/form-data). Suporta: JPEG, JPG, PNG, GIF, WEBP. Limite: 5MB.</p>
-        <p><span class="method">POST</span> <span class="endpoint">/upload</span></p>
+                <div id="pg-file-wrap" class="form-group hidden">
+                    <label class="form-label">Arquivo para upload</label>
+                    <input type="file" class="form-input" id="pg-file">
+                </div>
 
-        <p><strong>Parâmetros:</strong></p>
-        <table>
-            <tr>
-                <th>Nome</th>
-                <th>Tipo</th>
-                <th>Descrição</th>
-            </tr>
-            <tr>
-                <td>key</td>
-                <td><span class="param-required">obrigatório</span></td>
-                <td>Sua Chave de API (query param ou form field)</td>
-            </tr>
-            <tr>
-                <td>image</td>
-                <td><span class="param-required">obrigatório</span></td>
-                <td>Arquivo de imagem a ser enviado</td>
-            </tr>
-            <tr>
-                <td>expiration</td>
-                <td><span class="param-optional">opcional</span></td>
-                <td>Segundos até a expiração automática da imagem</td>
-            </tr>
-        </table>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <button class="btn btn-primary" id="pg-run-btn">▶ Executar Requisição</button>
+                    <span class="mono text-secondary" id="pg-meta" style="font-size:0.8rem;"></span>
+                </div>
 
-        <p><strong>Exemplo de requisição:</strong></p>
-        <pre>
-curl -X POST \
-  -F "image=@/caminho/para/imagem.jpg" \
-  -F "expiration=3600" \
-  "http://localhost:3000/upload?key=SUA_CHAVE_API"
-        </pre>
+                <div class="pg-output" id="pg-output">// Clique em "Executar Requisição" para ver a resposta real da API...</div>
+            </section>
 
-        <p><strong>Resposta de sucesso (200):</strong></p>
-        <pre>
-{
-  "success": true,
-  "data": {
-    "id": "675328ab1234567890abcdef",
-    "title": "imagem.jpg",
-    "url": "http://localhost:3000/uploads/1733489835123-456789.jpg",
-    "delete_url": "http://localhost:3000/image/1733489835123-456789.jpg/delete",
-    "expiration": 3600
-  }
-}
-        </pre>
+            <!-- QUICKSTART -->
+            <section id="quickstart" class="docs-section">
+                <h2>Quickstart (30 Dias Grátis com 2 GB)</h2>
+                <p>Ao criar sua conta pelo Painel ou via <code class="mono">POST /api/register</code>, o SnapID gera sua chave <code class="mono">sk_...</code> e ativa automaticamente <strong>30 dias grátis com 2 GB</strong> (sem cartão de crédito). Você pode enviar arquivos imediatamente.</p>
+                <div class="code-box">
+                    <div class="code-box-header"><span class="mono">1. Criar conta + ativar trial grátis (cURL)</span><button class="btn btn-ghost btn-sm copy-btn" style="padding:2px 8px;font-size:0.75rem;">Copiar</button></div>
+                    <pre data-tpl>curl -X POST {{ORIGIN}}/api/register \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Seu Nome", "email": "voce@empresa.com", "whatsapp": "11999999999"}'</pre>
+                </div>
+            </section>
 
-        <h2>3. Listar Minhas Imagens</h2>
-        <p>Retorna todas as imagens enviadas com sua Chave de API.</p>
-        <p><span class="method">GET</span> <span class="endpoint">/api/my-images</span></p>
+            <!-- AUTH -->
+            <section id="auth" class="docs-section">
+                <h2>Autenticação</h2>
+                <p>Recomendamos enviar sua chave sempre no header <code class="mono">X-API-Key</code> (evitando expor a credencial na URL).</p>
+                <div class="code-box">
+                    <div class="code-box-header"><span class="mono">Header recomendado</span></div>
+                    <pre data-tpl>X-API-Key: {{KEY}}</pre>
+                </div>
+            </section>
 
-        <p><strong>Parâmetros:</strong></p>
-        <table>
-            <tr>
-                <th>Nome</th>
-                <th>Tipo</th>
-                <th>Descrição</th>
-            </tr>
-            <tr>
-                <td>key</td>
-                <td><span class="param-required">obrigatório</span></td>
-                <td>Sua Chave de API (query param)</td>
-            </tr>
-        </table>
+            <!-- UPLOAD -->
+            <section id="upload" class="docs-section">
+                <h2>Upload Direto (até 10 GB)</h2>
+                <div class="endpoint-pill"><span class="method m-post">POST</span><span>/upload</span></div>
+                <p>Aceita <code class="mono">multipart/form-data</code> com o campo obrigatório <code class="mono">file</code>. Campos opcionais: <code class="mono">visibility</code> (<code class="mono">public</code> | <code class="mono">protected</code> | <code class="mono">private</code>), <code class="mono">album_id</code> e <code class="mono">expiration</code> (TTL em segundos).</p>
+                <div class="code-box mb-2">
+                    <div class="code-box-header"><span class="mono">cURL</span><button class="btn btn-ghost btn-sm copy-btn" style="padding:2px 8px;font-size:0.75rem;">Copiar</button></div>
+                    <pre data-tpl>curl -X POST {{ORIGIN}}/upload \
+  -H "X-API-Key: {{KEY}}" \
+  -F "file=@documento.pdf" \
+  -F "visibility=public"</pre>
+                </div>
+                <div class="code-box">
+                    <div class="code-box-header"><span class="mono">JavaScript (Fetch)</span><button class="btn btn-ghost btn-sm copy-btn" style="padding:2px 8px;font-size:0.75rem;">Copiar</button></div>
+                    <pre data-tpl>const form = new FormData();
+form.append('file', fileInput.files[0]);
+form.append('visibility', 'public');
 
-        <p><strong>Exemplo de requisição:</strong></p>
-        <pre>
-curl "http://localhost:3000/api/my-images?key=SUA_CHAVE_API"
-        </pre>
+const res = await fetch('{{ORIGIN}}/upload', {
+  method: 'POST',
+  headers: { 'X-API-Key': '{{KEY}}' },
+  body: form
+});
+const { data } = await res.json();
+// Use data.uuid como identificador e data.public_url para acesso público
+console.log(data.uuid, data.public_url);</pre>
+                </div>
+            </section>
 
-        <p><strong>Resposta de sucesso (200):</strong></p>
-        <pre>
-{
-  "success": true,
-  "count": 2,
-  "data": [
-    {
-      "id": "675328ab1234567890abcdef",
-      "title": "foto1.jpg",
-      "url": "http://localhost:3000/uploads/1733489835123-456789.jpg",
-      "date": "2024-12-06T10:30:00.000Z",
-      "expiration": null
-    },
-    {
-      "id": "675328cd1234567890abcdef",
-      "title": "foto2.png",
-      "url": "http://localhost:3000/uploads/1733489900456-123456.png",
-      "date": "2024-12-06T10:35:00.000Z",
-      "expiration": "2024-12-06T11:35:00.000Z"
-    }
-  ]
-}
-        </pre>
+            <!-- RESUMABLE -->
+            <section id="resumable" class="docs-section">
+                <h2>Upload Resumable (Direto para Google Cloud Storage)</h2>
+                <p>Ideal para vídeos e arquivos grandes (até <strong>10 GB</strong>) com barra de progresso direto do cliente para o GCS em 3 passos:</p>
+                <div class="endpoint-pill"><span class="method m-post">POST</span><span>/api/upload/resumable/init</span></div>
+                <div class="endpoint-pill"><span class="method m-put">PUT</span><span>&lt;upload_url retornada pelo init&gt;</span></div>
+                <div class="endpoint-pill"><span class="method m-post">POST</span><span>/api/upload/resumable/finalize</span></div>
+                <div class="code-box">
+                    <div class="code-box-header"><span class="mono">Exemplo completo (note o campo obrigatório category no finalize)</span><button class="btn btn-ghost btn-sm copy-btn" style="padding:2px 8px;font-size:0.75rem;">Copiar</button></div>
+                    <pre data-tpl>// 1. Iniciar sessão
+const init = await fetch('{{ORIGIN}}/api/upload/resumable/init', {
+  method: 'POST',
+  headers: { 'X-API-Key': '{{KEY}}', 'Content-Type': 'application/json' },
+  body: JSON.stringify({ filename: file.name, mime_type: file.type, file_size: file.size })
+}).then(r => r.json());
 
-        <p><strong>Resposta de erro (401):</strong></p>
-        <pre>
-{
-  "success": false,
-  "error": "API Key required"
-}
-        </pre>
-        <pre>
-{
-  "success": false,
-  "error": "Invalid API Key"
-}
-        </pre>
+// 2. Enviar binário direto para GCS
+await fetch(init.data.upload_url, {
+  method: 'PUT',
+  headers: { 'Content-Type': file.type },
+  body: file
+});
 
-        <h2>4. Obter Detalhes da Imagem</h2>
-        <p>Recupera os metadados de uma imagem específica pelo ID ou nome do arquivo.</p>
-        <p><span class="method">GET</span> <span class="endpoint">/image/:id_ou_nome_arquivo</span></p>
+// 3. Registrar metadados no SnapID
+const final = await fetch('{{ORIGIN}}/api/upload/resumable/finalize', {
+  method: 'POST',
+  headers: { 'X-API-Key': '{{KEY}}', 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    uuid: init.data.uuid,
+    storage_path: init.data.storage_path,
+    filename: file.name,
+    mime_type: file.type,
+    category: init.data.category,
+    visibility: 'public'
+  })
+}).then(r => r.json());</pre>
+                </div>
+            </section>
 
-        <p><strong>Exemplo de requisição:</strong></p>
-        <pre>
-curl http://localhost:3000/image/675328ab1234567890abcdef
-        </pre>
-        <p>ou pelo nome do arquivo:</p>
-        <pre>
-curl http://localhost:3000/image/1733489835123-456789.jpg
-        </pre>
+            <!-- FILES CRUD -->
+            <section id="files-crud" class="docs-section">
+                <h2>Listar, Detalhar, Baixar ZIP e Excluir Arquivos</h2>
+                <div class="endpoint-pill"><span class="method m-get">GET</span><span>/api/files?category=&visibility=&album_id=&limit=20&offset=0</span></div>
+                <div class="endpoint-pill"><span class="method m-get">GET</span><span>/api/files/:uuid</span></div>
+                <div class="endpoint-pill"><span class="method m-get">GET</span><span>/api/files/download-all</span></div>
+                <div class="endpoint-pill"><span class="method m-delete">DELETE</span><span>/api/files/:uuid</span></div>
+                <p>Sempre utilize o campo <code class="mono">data.uuid</code> nas rotas <code class="mono">/api/files/:uuid</code> e leia o link público em <code class="mono">data.public_url</code>.</p>
+                <div class="code-box">
+                    <div class="code-box-header"><span class="mono">Ciclo completo (Python)</span><button class="btn btn-ghost btn-sm copy-btn" style="padding:2px 8px;font-size:0.75rem;">Copiar</button></div>
+                    <pre data-tpl>import requests
 
-        <p><strong>Resposta de sucesso (200):</strong></p>
-        <pre>
-{
-  "success": true,
-  "data": {
-    "id": "675328ab1234567890abcdef",
-    "title": "imagem.jpg",
-    "url": "http://localhost:3000/uploads/1733489835123-456789.jpg",
-    "date": "2024-12-06T10:30:00.000Z",
-    "expiration": null
-  }
-}
-        </pre>
+HEADERS = {'X-API-Key': '{{KEY}}'}
 
-        <h2>5. Excluir Imagem</h2>
-        <p>Exclui uma imagem permanentemente. Requer a Chave de API do usuário que fez o upload.</p>
-        <p><span class="method">DELETE</span> <span class="endpoint">/image/:id_ou_nome_arquivo</span></p>
+# 1. Upload
+up = requests.post('{{ORIGIN}}/upload', headers=HEADERS, files={'file': open('foto.png', 'rb')}).json()
+file_uuid = up['data']['uuid']
 
-        <p><strong>Parâmetros:</strong></p>
-        <table>
-            <tr>
-                <th>Nome</th>
-                <th>Tipo</th>
-                <th>Descrição</th>
-            </tr>
-            <tr>
-                <td>key</td>
-                <td><span class="param-required">obrigatório</span></td>
-                <td>Sua Chave de API (query param)</td>
-            </tr>
-        </table>
+# 2. Consultar detalhes
+info = requests.get(f'{{ORIGIN}}/api/files/{file_uuid}', headers=HEADERS).json()
+print('URL pública:', info['data']['public_url'])
 
-        <p><strong>Exemplo de requisição:</strong></p>
-        <pre>
-curl -X DELETE "http://localhost:3000/image/675328ab1234567890abcdef?key=SUA_CHAVE_API"
-        </pre>
+# 3. Excluir arquivo
+requests.delete(f'{{ORIGIN}}/api/files/{file_uuid}', headers=HEADERS)</pre>
+                </div>
+            </section>
 
-        <p><strong>Resposta de sucesso (200):</strong></p>
-        <pre>
-{
-  "success": true,
-  "message": "Image deleted"
-}
-        </pre>
+            <!-- SIGNED URLS & SLUGS -->
+            <section id="signed-urls" class="docs-section">
+                <h2>URLs Assinadas e Slugs Amigáveis</h2>
+                <h3>Gerar URL Assinada (arquivos protegidos)</h3>
+                <div class="endpoint-pill"><span class="method m-post">POST</span><span>/api/files/:uuid/signed-url</span></div>
+                <div class="code-box mb-2">
+                    <div class="code-box-header"><span class="mono">cURL</span><button class="btn btn-ghost btn-sm copy-btn" style="padding:2px 8px;font-size:0.75rem;">Copiar</button></div>
+                    <pre data-tpl>curl -X POST {{ORIGIN}}/api/files/SEU_UUID/signed-url \
+  -H "X-API-Key: {{KEY}}" \
+  -H "Content-Type: application/json" \
+  -d '{"expires_in": 3600}'</pre>
+                </div>
+                <h3>Configurar Slug Amigável</h3>
+                <div class="endpoint-pill"><span class="method m-put">PUT</span><span>/api/client/slug</span></div>
+                <p>Após definir seu slug (ex: <code class="mono">minha-app</code>), seus uploads ficam acessíveis em <code class="mono">GET /u/minha-app/:category/:fileSlug</code>.</p>
+            </section>
 
-        <p><strong>Resposta de erro (403):</strong></p>
-        <pre>
-{
-  "success": false,
-  "error": "Unauthorized: You did not upload this image"
-}
-        </pre>
+            <!-- ALBUMS -->
+            <section id="albums" class="docs-section">
+                <h2>Álbuns Virtuais (CRUD)</h2>
+                <div class="endpoint-pill"><span class="method m-post">POST</span><span>/api/albums</span></div>
+                <div class="endpoint-pill"><span class="method m-get">GET</span><span>/api/albums</span></div>
+                <div class="endpoint-pill"><span class="method m-get">GET</span><span>/api/albums/:id/files</span></div>
+                <div class="endpoint-pill"><span class="method m-put">PUT</span><span>/api/albums/:id</span></div>
+                <div class="endpoint-pill"><span class="method m-put">PUT</span><span>/api/files/:uuid/album</span></div>
+                <div class="endpoint-pill"><span class="method m-delete">DELETE</span><span>/api/albums/:id</span></div>
+                <p>Envie <code class="mono">{"album_id": 12}</code> em <code class="mono">PUT /api/files/:uuid/album</code> para mover um arquivo para um álbum (ou <code class="mono">null</code> para desvincular).</p>
+            </section>
 
-        <h2>Códigos de Erro</h2>
-        <table>
-            <tr>
-                <th>Código</th>
-                <th>Descrição</th>
-            </tr>
-            <tr>
-                <td>400</td>
-                <td>Requisição inválida (ex: nenhuma imagem enviada)</td>
-            </tr>
-            <tr>
-                <td>401</td>
-                <td>Não autenticado (API Key ausente ou inválida)</td>
-            </tr>
-            <tr>
-                <td>403</td>
-                <td>Não autorizado (não é dono da imagem)</td>
-            </tr>
-            <tr>
-                <td>404</td>
-                <td>Imagem não encontrada</td>
-            </tr>
-            <tr>
-                <td>500</td>
-                <td>Erro interno do servidor</td>
-            </tr>
-        </table>
+            <!-- ACCOUNT & LIFECYCLE -->
+            <section id="account-api" class="docs-section">
+                <h2>Conta, Uso, Trial e Exclusão Self-Service</h2>
+                <div class="endpoint-pill"><span class="method m-get">GET</span><span>/api/account/me</span></div>
+                <div class="endpoint-pill"><span class="method m-get">GET</span><span>/api/usage</span></div>
+                <div class="endpoint-pill"><span class="method m-post">POST</span><span>/api/trial/activate</span></div>
+                <div class="endpoint-pill"><span class="method m-delete">DELETE</span><span>/api/account</span></div>
+                <p>Para excluir a própria conta via API, envie <code class="mono">{"confirm": "EXCLUIR"}</code> no corpo de <code class="mono">DELETE /api/account</code>.</p>
+            </section>
+
+            <!-- ERRORS -->
+            <section id="errors" class="docs-section">
+                <h2>Códigos de Erro e Ciclo de Vida</h2>
+                <div class="table-wrap">
+                    <table class="snap-table">
+                        <thead>
+                            <tr><th>HTTP</th><th>Código</th><th>Significado</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td class="mono">401</td><td class="mono">API_KEY_INVALID</td><td>Chave ausente, inválida ou conta suspensa.</td></tr>
+                            <tr><td class="mono">403</td><td class="mono">QUOTA_EXCEEDED</td><td>Armazenamento do plano/trial atingiu o limite.</td></tr>
+                            <tr><td class="mono">403</td><td class="mono">ACCOUNT_READONLY</td><td>Conta nos 30 dias extras em modo somente leitura (visualização, download ZIP e exclusão permitidos; escrita bloqueada).</td></tr>
+                            <tr><td class="mono">402</td><td class="mono">ACCOUNT_LOCKED</td><td>Conta em paywall (após 60 dias). Contrate um plano para reativar ou exclua sua conta.</td></tr>
+                            <tr><td class="mono">403</td><td class="mono">DOWNGRADE_EXCEEDS_LIMIT</td><td>Uso atual maior que a cota do plano escolhido para downgrade.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
     </div>
 
-    <footer>
-        <p>© 2026 <strong>LevyPA®</strong> | <a href="https://opengptx.com.br" target="_blank">opengptx.com.br</a></p>
-    </footer>
+    <div id="snap-footer"></div>
 
+    <script src="/legal-modal.js"></script>
+    <script src="/assets/app.js"></script>
+    <script src="/assets/components.js"></script>
+    <script>
+        const origin = window.location.origin;
+        const tplBlocks = Array.from(document.querySelectorAll('pre[data-tpl]')).map(el => ({
+            el,
+            tpl: el.textContent,
+        }));
+
+        function renderCodeTemplates() {
+            const useReal = document.getElementById('toggle-real-key').checked;
+            const key = (useReal && SnapID.getApiKey()) ? SnapID.getApiKey() : 'sk_sua_chave_aqui';
+            for (const item of tplBlocks) {
+                item.el.textContent = item.tpl
+                    .replace(/\{\{ORIGIN\}\}/g, origin)
+                    .replace(/\{\{KEY\}\}/g, key);
+            }
+        }
+
+        document.getElementById('toggle-real-key').onchange = renderCodeTemplates;
+
+        document.querySelectorAll('.copy-btn').forEach(btn => {
+            btn.onclick = () => {
+                const pre = btn.closest('.code-box').querySelector('pre');
+                SnapID.copyText(pre.textContent, 'Exemplo copiado!');
+            };
+        });
+
+        // Sidebar search filter
+        document.getElementById('docs-search').oninput = (e) => {
+            const q = e.target.value.trim().toLowerCase();
+            document.querySelectorAll('.docs-nav-link').forEach(link => {
+                link.style.display = !q || link.textContent.toLowerCase().includes(q) ? 'block' : 'none';
+            });
+        };
+
+        // ---- Interactive API Playground ----
+        const pgEndpoint = document.getElementById('pg-endpoint');
+        const pgKey = document.getElementById('pg-key');
+        const pgBodyWrap = document.getElementById('pg-body-wrap');
+        const pgFileWrap = document.getElementById('pg-file-wrap');
+
+        function updatePlaygroundInputs() {
+            const val = pgEndpoint.value;
+            pgBodyWrap.classList.toggle('hidden', val !== 'POST /api/albums');
+            pgFileWrap.classList.toggle('hidden', val !== 'POST /upload');
+        }
+        pgEndpoint.onchange = updatePlaygroundInputs;
+
+        document.getElementById('pg-run-btn').onclick = async () => {
+            const [method, path] = pgEndpoint.value.split(' ');
+            const key = pgKey.value.trim();
+            const out = document.getElementById('pg-output');
+            const meta = document.getElementById('pg-meta');
+
+            out.textContent = 'Executando...';
+            const t0 = performance.now();
+
+            try {
+                const opts = { method, apiKey: key };
+                if (pgEndpoint.value === 'POST /api/albums') {
+                    opts.body = document.getElementById('pg-body').value;
+                } else if (pgEndpoint.value === 'POST /upload') {
+                    const f = document.getElementById('pg-file').files[0];
+                    if (!f) {
+                        out.textContent = '// Selecione um arquivo primeiro.';
+                        return;
+                    }
+                    const fd = new FormData();
+                    fd.append('file', f);
+                    fd.append('visibility', 'public');
+                    opts.body = fd;
+                }
+
+                const res = await SnapID.apiFetch(path, opts);
+                const ms = Math.round(performance.now() - t0);
+                meta.textContent = `HTTP ${res.status} · ${ms}ms`;
+                meta.style.color = res.ok ? 'var(--accent)' : 'var(--danger)';
+                out.textContent = JSON.stringify(res.data, null, 2);
+            } catch (err) {
+                meta.textContent = 'Erro de rede';
+                meta.style.color = 'var(--danger)';
+                out.textContent = err.message;
+            }
+        };
+
+        SnapID.onAuthChange(() => {
+            renderCodeTemplates();
+            const key = SnapID.getApiKey();
+            if (key && !pgKey.value) pgKey.value = key;
+            document.getElementById('pg-login-btn').classList.toggle('hidden', Boolean(SnapID.state.account));
+        });
+
+        SnapID.renderNavbar('docs');
+        SnapID.renderFooter();
+        renderCodeTemplates();
+        updatePlaygroundInputs();
+        SnapID.refreshAccount();
+    </script>
 </body>
-
 </html>

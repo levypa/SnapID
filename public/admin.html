@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin — SnapID</title>
+    <link rel="stylesheet" href="/assets/theme.css">
+    <style>
+        .admin-wrap {
+            padding: 32px 0 64px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 18px 20px;
+        }
+
+        .stat-label {
+            font-size: 0.76rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            font-weight: 600;
+        }
+
+        .stat-val {
+            font-size: 1.5rem;
+            font-weight: 800;
+            font-family: var(--font-mono);
+            margin-top: 6px;
+        }
+
+        .stat-sub {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 14px;
+            background: var(--bg-canvas);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            margin-bottom: 10px;
+            cursor: pointer;
+        }
+
+        .toggle-row strong {
+            font-size: 0.88rem;
+            display: block;
+        }
+
+        .toggle-row small {
+            font-size: 0.77rem;
+            color: var(--text-muted);
+        }
+
+        .toggle-row input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+
+        @media (max-width: 900px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        .msg-history-item {
+            padding: 10px 12px;
+            background: var(--bg-canvas);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            margin-bottom: 8px;
+            font-size: 0.82rem;
+        }
+        .msg-channel-tabs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .inbox-layout {
+            display: grid;
+            grid-template-columns: 310px 1fr;
+            gap: 16px;
+            min-height: 480px;
+        }
+        .inbox-list {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            overflow-y: auto;
+            max-height: 560px;
+        }
+        .inbox-row {
+            padding: 12px 14px;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+        .inbox-row:hover { background: var(--bg-elevated); }
+        .inbox-row.active { background: var(--bg-elevated); border-left: 3px solid var(--accent); }
+        .inbox-thread-box {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+        }
+        .admin-chat-scroll {
+            flex: 1;
+            min-height: 280px;
+            max-height: 360px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 14px;
+            background: var(--bg-canvas);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            margin: 12px 0;
+        }
+        .adm-bubble {
+            max-width: 82%;
+            padding: 10px 13px;
+            border-radius: var(--radius-md);
+            font-size: 0.85rem;
+            line-height: 1.5;
+        }
+        .adm-bubble.from-admin {
+            align-self: flex-end;
+            background: var(--accent-soft);
+            border: 1px solid var(--accent-border);
+        }
+        .adm-bubble.from-client {
+            align-self: flex-start;
+            background: var(--bg-elevated);
+            border: 1px solid var(--cyan-border);
+        }
+        .wa-queue-card {
+            background: var(--bg-elevated);
+            border: 1px solid var(--accent-border);
+            border-radius: var(--radius-md);
+            padding: 18px;
+        }
+        @media (max-width: 860px) {
+            .inbox-layout { grid-template-columns: 1fr; }
+        }
+        .msg-channel-btn {
+            padding: 10px 12px;
+            background: var(--bg-canvas);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 0.88rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .msg-channel-btn.active {
+            background: var(--accent-soft);
+            border-color: var(--accent);
+            color: var(--text-primary);
+        }
+        .msg-channel-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="snap-navbar"></div>
+
+    <main class="container admin-wrap">
+        <div id="admin-denied" class="card text-center hidden" style="max-width:500px;margin:48px auto;padding:36px;">
+            <span class="badge badge-danger mb-2">Acesso Restrito</span>
+            <h1 style="font-size:1.45rem;font-weight:800;margin:8px 0;">Painel Administrativo</h1>
+            <p class="text-secondary mb-3">Entre com uma API Key de administrador para acessar as métricas e gestão de
+                clientes e planos.</p>
+            <button class="btn btn-primary" onclick="SnapID.openAuthModal('login', () => loadAdmin())">Entrar como
+                Admin</button>
+        </div>
+
+        <div id="admin-app" class="hidden">
+            <div class="flex items-center justify-between gap-2 mb-3" style="flex-wrap:wrap;">
+                <div>
+                    <span class="badge badge-cyan">Administração</span>
+                    <h1 style="font-size:1.7rem;font-weight:800;margin-top:4px;">SnapID Control Center</h1>
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="loadAdmin()">↻ Atualizar Tudo</button>
+            </div>
+
+            <div class="stats-grid" id="admin-stats"></div>
+
+            <div class="tabs">
+                <button class="tab-btn active" data-atab="clients">Clientes</button>
+                <button class="tab-btn" data-atab="messages">Mensagens <span id="adm-inbox-badge" class="badge badge-danger hidden" style="margin-left:4px;padding:1px 6px;font-size:0.7rem;">0</span></button>
+                <button class="tab-btn" data-atab="plans">Planos</button>
+            </div>
+
+            <!-- CLIENTS TAB -->
+            <div id="atab-clients">
+                <div class="card">
+                    <div class="flex items-center justify-between gap-2 mb-2" style="flex-wrap:wrap;">
+                        <div class="flex gap-2" style="flex-wrap:wrap;">
+                            <input class="form-input" id="adm-search" placeholder="Buscar nome ou e-mail..." style="max-width:260px;">
+                            <select class="form-select" id="adm-status" style="max-width:170px;">
+                                <option value="">Todos status</option>
+                                <option value="active">Ativo</option>
+                                <option value="suspended">Suspenso</option>
+                                <option value="cancelled">Cancelado</option>
+                            </select>
+                            <button class="btn btn-secondary btn-sm" onclick="loadClients()">Filtrar</button>
+                        </div>
+                        <button class="btn btn-primary btn-sm" id="btn-open-broadcast">📢 Enviar em Massa (1 para vários)</button>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="snap-table">
+                            <thead>
+                                <tr>
+                                    <th style="width:36px;"><input type="checkbox" id="chk-select-all" title="Selecionar todos"></th>
+                                    <th>Cliente</th>
+                                    <th>Plano / Ciclo</th>
+                                    <th>Armazenamento</th>
+                                    <th>Status Conta</th>
+                                    <th style="text-align:right;">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adm-clients-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MESSAGES INBOX TAB -->
+            <div id="atab-messages" class="hidden">
+                <div class="flex items-center justify-between gap-2 mb-2" style="flex-wrap:wrap;">
+                    <div class="text-secondary" style="font-size:0.88rem;">Acompanhe mensagens enviadas e responda às mensagens dos clientes em um só lugar.</div>
+                    <div class="flex gap-2">
+                        <button class="btn btn-secondary btn-sm" onclick="loadConversations()">↻ Atualizar</button>
+                        <button class="btn btn-primary btn-sm" onclick="openBroadcastModal()">📢 Novo Envio em Massa</button>
+                    </div>
+                </div>
+                <div class="inbox-layout">
+                    <div class="inbox-list" id="adm-conv-list">
+                        <div class="text-muted text-center" style="padding:24px;font-size:0.84rem;">Carregando conversas...</div>
+                    </div>
+                    <div class="inbox-thread-box" id="adm-conv-detail">
+                        <div class="text-secondary text-center" style="margin:auto;padding:40px 16px;">
+                            Selecione uma conversa à esquerda para visualizar o histórico e responder ao cliente.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PLANS CRUD TAB -->
+            <div id="atab-plans" class="hidden">
+                <div class="card">
+                    <div class="card-header" style="flex-wrap:wrap;">
+                        <div>
+                            <div class="card-title">Gerenciar Planos</div>
+                            <div class="card-subtitle">Crie, edite cotas/preços, marque o plano recomendado ou
+                                desative/exclua planos sem histórico.</div>
+                        </div>
+                        <button class="btn btn-primary" id="btn-new-plan">+ Novo Plano</button>
+                    </div>
+
+                    <div class="flex gap-2 mb-2" style="flex-wrap:wrap;align-items:center;">
+                        <input class="form-input" id="plan-search" placeholder="Filtrar por nome ou slug..."
+                            style="max-width:260px;">
+                        <select class="form-select" id="plan-filter-status" style="max-width:160px;">
+                            <option value="all">Todos os planos</option>
+                            <option value="active">Somente ativos</option>
+                            <option value="inactive">Somente inativos</option>
+                        </select>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table class="snap-table">
+                            <thead>
+                                <tr>
+                                    <th>Plano</th>
+                                    <th>Cota</th>
+                                    <th>Mensal</th>
+                                    <th>Anual</th>
+                                    <th>Assinantes</th>
+                                    <th>Status</th>
+                                    <th style="text-align:right;">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adm-plans-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- CREATE / EDIT PLAN MODAL -->
+    <div class="modal-backdrop" id="plan-modal">
+        <div class="modal-panel modal-lg">
+            <button class="modal-close" id="plan-modal-close">&times;</button>
+            <h2 style="font-size:1.3rem;font-weight:800;margin-bottom:4px;" id="pm-title">Novo Plano</h2>
+            <p class="text-secondary mb-2" style="font-size:0.86rem;" id="pm-sub">Configure nome, armazenamento, valores
+                e visibilidade do plano.</p>
+
+            <!-- Active subscribers warning -->
+            <div id="pm-subs-warning" class="banner banner-warning hidden"
+                style="padding:12px 14px;margin-bottom:14px;">
+                <div class="banner-content">
+                    <p id="pm-subs-warning-text" style="color:#fcd34d;font-size:0.84rem;"></p>
+                </div>
+            </div>
+
+            <!-- Trial protection banner -->
+            <div id="pm-trial-info" class="banner banner-trial hidden" style="padding:12px 14px;margin-bottom:14px;">
+                <div class="banner-content">
+                    <p style="font-size:0.84rem;">Este é o <strong>Plano Trial Grátis</strong> ativado automaticamente
+                        para novos cadastros. Você pode ajustar sua cota (ex: 2 GB → 5 GB) e nome normalmente.</p>
+                </div>
+            </div>
+
+            <form id="plan-form">
+                <input type="hidden" id="pm-id">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Nome do plano *</label>
+                        <input class="form-input" id="pm-name" required maxlength="50" placeholder="Ex: Growth">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Slug (identificador único) *</label>
+                        <input class="form-input mono" id="pm-slug" required maxlength="50" placeholder="ex: growth">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Cota de Armazenamento *</label>
+                        <div class="flex gap-2">
+                            <input class="form-input mono" id="pm-storage-val" type="number" step="any" min="1" required
+                                placeholder="100">
+                            <select class="form-select" id="pm-storage-unit" style="max-width:95px;">
+                                <option value="MB">MB</option>
+                                <option value="GB" selected>GB</option>
+                                <option value="TB">TB</option>
+                            </select>
+                        </div>
+                        <div class="form-hint mono" id="pm-bytes-preview">0 bytes</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Preço Mensal (R$) *</label>
+                        <input class="form-input mono" id="pm-monthly" type="number" step="0.01" min="0" required
+                            placeholder="99.90">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="form-label" style="margin:0;">Preço Anual (R$) *</label>
+                        <button type="button" class="btn btn-ghost btn-sm" id="btn-calc-annual"
+                            style="padding:2px 8px;font-size:0.76rem;">⚡ Sugerir -17% (10x mensal)</button>
+                    </div>
+                    <input class="form-input mono" id="pm-annual" type="number" step="0.01" min="0" required
+                        placeholder="999.00">
+                </div>
+
+                <label class="toggle-row">
+                    <div>
+                        <strong>⭐ Plano Recomendado ("Mais Popular")</strong>
+                        <small>Destaca este plano em /pricing e desmarca automaticamente qualquer outro
+                            recomendado.</small>
+                    </div>
+                    <input type="checkbox" id="pm-recommended">
+                </label>
+
+                <label class="toggle-row">
+                    <div>
+                        <strong>🎁 Plano Trial Grátis (30 dias)</strong>
+                        <small>Marca este plano como o período gratuito automático para novos cadastros.</small>
+                    </div>
+                    <input type="checkbox" id="pm-trial">
+                </label>
+
+                <label class="toggle-row">
+                    <div>
+                        <strong>✅ Plano Ativo (Visível em /pricing)</strong>
+                        <small>Desmarque para ocultar novas contratações mantendo assinaturas existentes.</small>
+                    </div>
+                    <input type="checkbox" id="pm-active" checked>
+                </label>
+
+                <div id="pm-error" class="text-danger mb-2 hidden" style="font-size:0.84rem;"></div>
+
+                <div class="flex justify-between gap-2 mt-3">
+                    <button type="button" class="btn btn-secondary" id="plan-modal-cancel">Cancelar</button>
+                    <button type="submit" class="btn btn-primary" id="pm-submit">Salvar Plano</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- CONTACT CLIENT MODAL (WhatsApp / Email + Templates + History) -->
+    <div class="modal-backdrop" id="msg-modal">
+        <div class="modal-panel modal-lg">
+            <button class="modal-close" id="msg-modal-close">&times;</button>
+            <h2 style="font-size:1.3rem;font-weight:800;margin-bottom:4px;">Enviar Mensagem ao Cliente</h2>
+            <p class="text-secondary mb-2" style="font-size:0.85rem;" id="msg-client-meta">—</p>
+
+            <div class="msg-channel-tabs">
+                <button type="button" class="msg-channel-btn active" id="msg-ch-system" data-ch="system">🔔 Sistema</button>
+                <button type="button" class="msg-channel-btn" id="msg-ch-whatsapp" data-ch="whatsapp">📱 WhatsApp</button>
+                <button type="button" class="msg-channel-btn" id="msg-ch-email" data-ch="email">✉️ E-mail</button>
+            </div>
+
+            <div id="msg-no-wa-hint" class="banner banner-warning hidden" style="padding:10px 12px;margin-bottom:12px;">
+                <div class="banner-content"><p style="font-size:0.82rem;color:#fcd34d;">Este cliente não possui número de WhatsApp cadastrado. Use o canal de E-mail.</p></div>
+            </div>
+
+            <form id="msg-form">
+                <div class="form-group">
+                    <label class="form-label">Template de mensagem (editável)</label>
+                    <select class="form-select" id="msg-template">
+                        <option value="custom">✏️ Mensagem Livre</option>
+                        <option value="trial_help">👋 Ajuda no Trial / Onboarding</option>
+                        <option value="expiring">⏰ Aviso de Vencimento / Renovação</option>
+                        <option value="upgrade">🚀 Oferta de Upgrade de Plano</option>
+                        <option value="support">🛠️ Suporte Técnico</option>
+                    </select>
+                </div>
+
+                <div class="form-group hidden" id="msg-subject-wrap">
+                    <label class="form-label">Assunto do E-mail *</label>
+                    <input class="form-input" id="msg-subject" maxlength="200" placeholder="Ex: Podemos ajudar na sua integração SnapID?">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Mensagem *</label>
+                    <textarea class="form-textarea" id="msg-body" rows="5" required placeholder="Escreva sua mensagem..."></textarea>
+                    <div class="form-hint">Variáveis preenchidas automaticamente ao escolher um template: {nome}, {plano}.</div>
+                </div>
+
+                <div id="msg-error" class="text-danger mb-2 hidden" style="font-size:0.84rem;"></div>
+
+                <div class="flex justify-between gap-2">
+                    <button type="button" class="btn btn-secondary" id="msg-modal-cancel">Fechar</button>
+                    <button type="submit" class="btn btn-primary" id="msg-submit-btn">Abrir no WhatsApp ↗</button>
+                </div>
+            </form>
+
+            <div style="margin-top:22px;padding-top:16px;border-top:1px solid var(--border);">
+                <div style="font-weight:700;font-size:0.9rem;margin-bottom:10px;">Histórico de Contatos Recentes</div>
+                <div id="msg-history-list" style="max-height:190px;overflow-y:auto;">
+                    <div class="text-muted" style="font-size:0.82rem;">Carregando histórico...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BROADCAST 1-TO-MANY MODAL (System, Email & WhatsApp Guided Queue) -->
+    <div class="modal-backdrop" id="broadcast-modal">
+        <div class="modal-panel modal-lg">
+            <button class="modal-close" id="bc-close">&times;</button>
+            <h2 style="font-size:1.3rem;font-weight:800;margin-bottom:4px;">📢 Envio em Massa (1 para vários)</h2>
+            <p class="text-secondary mb-2" style="font-size:0.85rem;">Envie mensagens personalizadas com <code class="mono">{nome}</code> e <code class="mono">{plano}</code> via Sistema, E-mail ou fila assistida de WhatsApp.</p>
+
+            <div id="bc-compose-view">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Destinatários</label>
+                        <select class="form-select" id="bc-target-mode">
+                            <option value="selected">Clientes marcados na tabela (0)</option>
+                            <option value="all_active">Todos os clientes ativos</option>
+                            <option value="trial">Somente clientes em Trial (30 dias)</option>
+                            <option value="grace_readonly">Somente em Somente Leitura (31–60d)</option>
+                            <option value="paywall_locked">Somente Bloqueados (Paywall)</option>
+                            <option value="plan">Clientes de um Plano específico</option>
+                        </select>
+                    </div>
+                    <div class="form-group hidden" id="bc-plan-wrap">
+                        <label class="form-label">Escolha o Plano</label>
+                        <select class="form-select" id="bc-plan-id"></select>
+                    </div>
+                </div>
+
+                <div class="msg-channel-tabs">
+                    <button type="button" class="msg-channel-btn active" data-bc-ch="system">🔔 Sistema (In-App)</button>
+                    <button type="button" class="msg-channel-btn" data-bc-ch="email">✉️ E-mail em Lote</button>
+                    <button type="button" class="msg-channel-btn" data-bc-ch="whatsapp">📱 WhatsApp (Fila 1/N)</button>
+                </div>
+
+                <form id="bc-form">
+                    <div class="form-group">
+                        <label class="form-label">Template (opcional)</label>
+                        <select class="form-select" id="bc-template">
+                            <option value="custom">✏️ Mensagem Livre</option>
+                            <option value="trial_help">👋 Ajuda no Trial / Onboarding</option>
+                            <option value="expiring">⏰ Aviso de Vencimento / Renovação</option>
+                            <option value="upgrade">🚀 Oferta de Upgrade de Plano</option>
+                            <option value="support">🛠️ Comunicado / Suporte</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="bc-subject-wrap">
+                        <label class="form-label">Assunto / Título</label>
+                        <input class="form-input" id="bc-subject" maxlength="200" placeholder="Ex: Novidades no SnapID">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Mensagem *</label>
+                        <textarea class="form-textarea" id="bc-body" rows="5" required placeholder="Olá {nome}! ..."></textarea>
+                        <div class="form-hint">Use <code class="mono">{nome}</code> e <code class="mono">{plano}</code> para personalizar automaticamente para cada cliente.</div>
+                    </div>
+                    <div id="bc-error" class="text-danger mb-2 hidden" style="font-size:0.84rem;"></div>
+                    <div class="flex justify-between gap-2">
+                        <button type="button" class="btn btn-secondary" id="bc-cancel">Cancelar</button>
+                        <button type="submit" class="btn btn-primary" id="bc-submit">Disparar Mensagem em Massa</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- WhatsApp Guided Queue View (1/N) -->
+            <div id="bc-wa-queue-view" class="hidden">
+                <div class="wa-queue-card">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="badge badge-success" id="waq-progress">Destinatário 1 de 1</span>
+                        <span class="text-muted" style="font-size:0.8rem;" id="waq-skipped"></span>
+                    </div>
+                    <h3 style="font-size:1.05rem;font-weight:700;" id="waq-name">—</h3>
+                    <div class="text-secondary mb-2" style="font-size:0.82rem;" id="waq-meta">—</div>
+                    <div class="code-box mb-3">
+                        <pre id="waq-msg" style="white-space:pre-wrap;font-family:var(--font-sans);font-size:0.86rem;"></pre>
+                    </div>
+                    <div class="flex justify-between gap-2" style="flex-wrap:wrap;">
+                        <button type="button" class="btn btn-secondary" id="waq-skip">Pular →</button>
+                        <button type="button" class="btn btn-primary" id="waq-open-next">📱 Abrir WhatsApp e Avançar ↗</button>
+                    </div>
+                </div>
+                <div class="mt-2 text-right">
+                    <button type="button" class="btn btn-ghost btn-sm" id="waq-done">Encerrar Fila</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="snap-footer"></div>
+
+    <script src="/assets/app.js"></script>
+    <script src="/assets/components.js"></script>
+    <script>
+        let adminPlansCache = [];
+        let adminClientsCache = [];
+        let selectedClientIds = new Set();
+        let activeMsgClient = null;
+        let activeMsgChannel = 'system';
+        let activeBcChannel = 'system';
+        let waQueue = [];
+        let waQueueIdx = 0;
+        let activeInboxClientId = null;
+        let slugManuallyEdited = false;
+
+        document.querySelectorAll('[data-atab]').forEach(btn => {
+            btn.onclick = () => {
+                const t = btn.dataset.atab;
+                document.querySelectorAll('[data-atab]').forEach(b => b.classList.toggle('active', b === btn));
+                document.getElementById('atab-clients').classList.toggle('hidden', t !== 'clients');
+                document.getElementById('atab-messages').classList.toggle('hidden', t !== 'messages');
+                document.getElementById('atab-plans').classList.toggle('hidden', t !== 'plans');
+                if (t === 'messages') loadConversations();
+            };
+        });
+
+        async function loadAdmin() {
+            const acc = await SnapID.refreshAccount();
+            if (!acc || !acc.is_admin) {
+                document.getElementById('admin-denied').classList.remove('hidden');
+                document.getElementById('admin-app').classList.add('hidden');
+                return;
+            }
+            document.getElementById('admin-denied').classList.add('hidden');
+            document.getElementById('admin-app').classList.remove('hidden');
+
+            const statsRes = await SnapID.apiFetch('/api/admin/stats');
+            if (statsRes.ok && statsRes.data.success) {
+                const d = statsRes.data.data;
+                document.getElementById('admin-stats').innerHTML = `
+                    <div class="stat-card">
+                        <div class="stat-label">Clientes</div>
+                        <div class="stat-val">${d.clients.total}</div>
+                        <div class="stat-sub">${d.clients.active} ativos · ${d.clients.suspended} suspensos</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Assinaturas & Trials</div>
+                        <div class="stat-val">${d.subscriptions.active} / ${d.subscriptions.trial || 0}</div>
+                        <div class="stat-sub">${d.subscriptions.grace_readonly || 0} leitura · ${d.subscriptions.paywall_locked || 0} paywall</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Armazenamento Total</div>
+                        <div class="stat-val">${d.files.total_storage_formatted}</div>
+                        <div class="stat-sub">${d.files.total} arquivos no GCS</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Receita Aprovada</div>
+                        <div class="stat-val" style="color:var(--accent);">${SnapID.formatBRL(d.revenue.approved)}</div>
+                        <div class="stat-sub">Pendente: ${SnapID.formatBRL(d.revenue.pending)}</div>
+                    </div>
+                `;
+            }
+
+            await Promise.all([loadClients(), loadAdminPlans(), loadConversations(true)]);
+        }
+
+        async function loadClients() {
+            const qs = new URLSearchParams({ limit: 50 });
+            const s = document.getElementById('adm-search').value.trim();
+            const st = document.getElementById('adm-status').value;
+            if (s) qs.set('search', s);
+            if (st) qs.set('status', st);
+
+            const res = await SnapID.apiFetch(`/api/admin/clients?${qs.toString()}`);
+            const tbody = document.getElementById('adm-clients-tbody');
+            if (!res.ok || !res.data.success) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-danger">Falha ao listar clientes.</td></tr>';
+                return;
+            }
+            const list = res.data.data || [];
+            adminClientsCache = list;
+            const subBadges = {
+                active: 'badge-success',
+                trial: 'badge-cyan',
+                grace_readonly: 'badge-warning',
+                paywall_locked: 'badge-danger',
+                no_plan: 'badge-neutral',
+            };
+            tbody.innerHTML = list.map(c => `
+                <tr>
+                    <td><input type="checkbox" class="chk-client" value="${c.id}" ${selectedClientIds.has(c.id) ? 'checked' : ''} onchange="toggleClientCheck(${c.id}, this.checked)"></td>
+                    <td>
+                        <div style="font-weight:600;">${SnapID.escapeHtml(c.name || '—')} ${c.is_admin ? '<span class="badge badge-cyan">ADMIN</span>' : ''}</div>
+                        <div class="text-muted" style="font-size:0.78rem;">${SnapID.escapeHtml(c.email)}${c.whatsapp ? ' · ' + SnapID.escapeHtml(c.whatsapp) : ''}</div>
+                    </td>
+                    <td>
+                        <div>${SnapID.escapeHtml(c.plan)}</div>
+                        <span class="badge ${subBadges[c.subscription_status] || 'badge-neutral'}">${c.subscription_status || 'sem plano'}</span>
+                    </td>
+                    <td class="mono">${c.storage_used_formatted} / ${c.storage_limit_formatted}</td>
+                    <td><span class="badge ${c.status === 'active' ? 'badge-success' : 'badge-danger'}">${c.status}</span></td>
+                    <td style="text-align:right;white-space:nowrap;">
+                        <button class="btn btn-secondary btn-sm" onclick="openMessageModal(${c.id})" title="Enviar via Sistema, WhatsApp ou E-mail">💬 Mensagem</button>
+                        ${!c.is_admin ? `
+                            <button class="btn btn-ghost btn-sm" onclick="toggleClientStatus(${c.id}, '${c.status === 'active' ? 'suspended' : 'active'}')">${c.status === 'active' ? 'Suspender' : 'Ativar'}</button>
+                            <button class="btn btn-danger-outline btn-sm" onclick="deleteClientAdmin(${c.id}, '${SnapID.escapeHtml(c.email)}')">Excluir</button>
+                        ` : ''}
+                    </td>
+                </tr>
+            `).join('');
+            updateSelectedBroadcastLabel();
+        }
+
+        window.toggleClientStatus = async function (id, newStatus) {
+            const res = await SnapID.apiFetch(`/api/admin/clients/${id}/status`, {
+                method: 'PUT',
+                body: JSON.stringify({ status: newStatus }),
+            });
+            if (res.ok && res.data.success) {
+                SnapID.toast(res.data.message, 'success');
+                loadAdmin();
+            } else {
+                SnapID.toast(res.data?.error || 'Erro ao atualizar status.', 'error');
+            }
+        };
+
+        window.deleteClientAdmin = async function (id, email) {
+            if (!confirm(`Excluir permanentemente ${email} e todos os seus arquivos?`)) return;
+            const res = await SnapID.apiFetch(`/api/admin/clients/${id}`, { method: 'DELETE' });
+            if (res.ok && res.data.success) {
+                SnapID.toast('Cliente excluído.', 'success');
+                loadAdmin();
+            } else {
+                SnapID.toast(res.data?.error || 'Erro ao excluir cliente.', 'error');
+            }
+        };
+
+        // ---- PLANS CRUD ----
+        async function loadAdminPlans() {
+            const res = await SnapID.apiFetch('/api/admin/plans?show_inactive=true');
+            if (!res.ok || !res.data.success) return;
+            adminPlansCache = res.data.data || [];
+            renderAdminPlans();
+        }
+
+        function renderAdminPlans() {
+            const tbody = document.getElementById('adm-plans-tbody');
+            const q = document.getElementById('plan-search').value.trim().toLowerCase();
+            const statusFilter = document.getElementById('plan-filter-status').value;
+
+            const filtered = adminPlansCache.filter(p => {
+                if (statusFilter === 'active' && !p.is_active) return false;
+                if (statusFilter === 'inactive' && p.is_active) return false;
+                if (q && !p.name.toLowerCase().includes(q) && !p.slug.toLowerCase().includes(q)) return false;
+                return true;
+            });
+
+            if (!filtered.length) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center text-secondary">Nenhum plano encontrado.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(p => {
+                const badges = [];
+                if (p.is_trial) badges.push('<span class="badge badge-cyan">TRIAL</span>');
+                if (p.is_recommended) badges.push('<span class="badge badge-success">★ Recomendado</span>');
+
+                const canHardDelete = !p.is_trial && (p.total_subscriptions === 0);
+                const deleteTitle = p.is_trial
+                    ? 'Plano Trial é protegido contra exclusão definitiva'
+                    : (p.total_subscriptions > 0 ? `Possui ${p.total_subscriptions} assinatura(s) no histórico — use Desativar` : 'Excluir definitivamente do banco');
+
+                return `
+                    <tr>
+                        <td>
+                            <div class="flex items-center gap-2" style="flex-wrap:wrap;">
+                                <strong>${SnapID.escapeHtml(p.name)}</strong>
+                                ${badges.join('')}
+                            </div>
+                            <div class="mono text-muted" style="font-size:0.75rem;">${SnapID.escapeHtml(p.slug)}</div>
+                        </td>
+                        <td class="mono">${p.storage_limit_formatted}</td>
+                        <td class="mono">${p.is_trial ? 'Grátis' : SnapID.formatBRL(p.monthly_price)}</td>
+                        <td class="mono">${p.is_trial ? '—' : SnapID.formatBRL(p.annual_price)}</td>
+                        <td class="mono">
+                            <strong>${p.active_subscriptions}</strong> <span class="text-muted" style="font-size:0.75rem;">/ ${p.total_subscriptions} total</span>
+                        </td>
+                        <td><span class="badge ${p.is_active ? 'badge-success' : 'badge-neutral'}">${p.is_active ? 'Ativo' : 'Inativo'}</span></td>
+                        <td style="text-align:right;white-space:nowrap;">
+                            <button class="btn btn-secondary btn-sm" onclick="openEditPlanModal(${p.id})">Editar</button>
+                            <button class="btn btn-ghost btn-sm" onclick="togglePlanActive(${p.id}, ${!p.is_active}, ${p.is_trial})">${p.is_active ? 'Desativar' : 'Ativar'}</button>
+                            <button class="btn btn-danger-outline btn-sm"
+                                    onclick="hardDeletePlan(${p.id}, '${SnapID.escapeHtml(p.name)}')"
+                                    ${canHardDelete ? '' : 'disabled'}
+                                    title="${SnapID.escapeHtml(deleteTitle)}">Excluir</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        document.getElementById('plan-search').oninput = renderAdminPlans;
+        document.getElementById('plan-filter-status').onchange = renderAdminPlans;
+
+        // Unit conversion helpers
+        const UNIT_MULT = { MB: 1024 * 1024, GB: 1024 * 1024 * 1024, TB: 1024 * 1024 * 1024 * 1024 };
+
+        function bytesToBestUnit(bytes) {
+            if (bytes >= UNIT_MULT.TB && bytes % UNIT_MULT.TB === 0) return { val: bytes / UNIT_MULT.TB, unit: 'TB' };
+            if (bytes >= UNIT_MULT.GB) return { val: Number((bytes / UNIT_MULT.GB).toFixed(2)), unit: 'GB' };
+            return { val: Number((bytes / UNIT_MULT.MB).toFixed(2)), unit: 'MB' };
+        }
+
+        function updateBytesPreview() {
+            const val = parseFloat(document.getElementById('pm-storage-val').value) || 0;
+            const unit = document.getElementById('pm-storage-unit').value;
+            const bytes = Math.round(val * UNIT_MULT[unit]);
+            document.getElementById('pm-bytes-preview').textContent = `${bytes.toLocaleString('pt-BR')} bytes (${SnapID.formatBytes(bytes)})`;
+        }
+
+        document.getElementById('pm-storage-val').oninput = updateBytesPreview;
+        document.getElementById('pm-storage-unit').onchange = updateBytesPreview;
+
+        document.getElementById('pm-name').oninput = (e) => {
+            if (!document.getElementById('pm-id').value && !slugManuallyEdited) {
+                const auto = e.target.value
+                    .toLowerCase()
+                    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                    .replace(/[^a-z0-9]+/g, '-')
+                    .replace(/^-|-$/g, '');
+                document.getElementById('pm-slug').value = auto;
+            }
+        };
+        document.getElementById('pm-slug').oninput = () => { slugManuallyEdited = true; };
+
+        document.getElementById('btn-calc-annual').onclick = () => {
+            const m = parseFloat(document.getElementById('pm-monthly').value);
+            if (!isNaN(m) && m >= 0) {
+                document.getElementById('pm-annual').value = (m * 10).toFixed(2);
+            }
+        };
+
+        function closePlanModal() {
+            document.getElementById('plan-modal').classList.remove('open');
+        }
+        document.getElementById('plan-modal-close').onclick = closePlanModal;
+        document.getElementById('plan-modal-cancel').onclick = closePlanModal;
+
+        document.getElementById('btn-new-plan').onclick = () => {
+            slugManuallyEdited = false;
+            document.getElementById('pm-id').value = '';
+            document.getElementById('pm-title').textContent = 'Novo Plano';
+            document.getElementById('pm-sub').textContent = 'Crie um novo plano para exibição em /pricing.';
+            document.getElementById('pm-name').value = '';
+            document.getElementById('pm-slug').value = '';
+            document.getElementById('pm-storage-val').value = '50';
+            document.getElementById('pm-storage-unit').value = 'GB';
+            document.getElementById('pm-monthly').value = '';
+            document.getElementById('pm-annual').value = '';
+            document.getElementById('pm-recommended').checked = false;
+            document.getElementById('pm-trial').checked = false;
+            document.getElementById('pm-active').checked = true;
+            document.getElementById('pm-subs-warning').classList.add('hidden');
+            document.getElementById('pm-trial-info').classList.add('hidden');
+            document.getElementById('pm-error').classList.add('hidden');
+            document.getElementById('pm-submit').textContent = 'Criar Plano';
+            updateBytesPreview();
+            document.getElementById('plan-modal').classList.add('open');
+        };
+
+        window.openEditPlanModal = function (id) {
+            const p = adminPlansCache.find(x => x.id === id);
+            if (!p) return;
+            slugManuallyEdited = true;
+
+            const best = bytesToBestUnit(p.storage_limit_bytes);
+            document.getElementById('pm-id').value = p.id;
+            document.getElementById('pm-title').textContent = `Editar Plano — ${p.name}`;
+            document.getElementById('pm-sub').textContent = `ID #${p.id} · Criado em ${SnapID.formatDateBR(p.created_at)}`;
+            document.getElementById('pm-name').value = p.name;
+            document.getElementById('pm-slug').value = p.slug;
+            document.getElementById('pm-storage-val').value = best.val;
+            document.getElementById('pm-storage-unit').value = best.unit;
+            document.getElementById('pm-monthly').value = p.monthly_price.toFixed(2);
+            document.getElementById('pm-annual').value = p.annual_price.toFixed(2);
+            document.getElementById('pm-recommended').checked = p.is_recommended;
+            document.getElementById('pm-trial').checked = p.is_trial;
+            document.getElementById('pm-active').checked = p.is_active;
+            document.getElementById('pm-error').classList.add('hidden');
+            document.getElementById('pm-submit').textContent = 'Salvar Alterações';
+
+            const warnBox = document.getElementById('pm-subs-warning');
+            if (p.active_subscriptions > 0) {
+                document.getElementById('pm-subs-warning-text').textContent =
+                    `⚠️ Atenção: este plano possui ${p.active_subscriptions} assinatura(s) ativa(s). Alterações na cota de armazenamento passam a valer imediatamente para os assinantes atuais; alterações de preço valem para novas contratações e renovações.`;
+                warnBox.classList.remove('hidden');
+            } else {
+                warnBox.classList.add('hidden');
+            }
+
+            document.getElementById('pm-trial-info').classList.toggle('hidden', !p.is_trial);
+            updateBytesPreview();
+            document.getElementById('plan-modal').classList.add('open');
+        };
+
+        document.getElementById('plan-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const errEl = document.getElementById('pm-error');
+            const btn = document.getElementById('pm-submit');
+            errEl.classList.add('hidden');
+
+            const id = document.getElementById('pm-id').value;
+            const val = parseFloat(document.getElementById('pm-storage-val').value);
+            const unit = document.getElementById('pm-storage-unit').value;
+            const payload = {
+                name: document.getElementById('pm-name').value.trim(),
+                slug: document.getElementById('pm-slug').value.trim().toLowerCase(),
+                storage_limit_bytes: Math.round(val * UNIT_MULT[unit]),
+                monthly_price: parseFloat(document.getElementById('pm-monthly').value),
+                annual_price: parseFloat(document.getElementById('pm-annual').value),
+                is_recommended: document.getElementById('pm-recommended').checked,
+                is_trial: document.getElementById('pm-trial').checked,
+                is_active: document.getElementById('pm-active').checked,
+            };
+
+            btn.disabled = true;
+            try {
+                const res = await SnapID.apiFetch(id ? `/api/admin/plans/${id}` : '/api/admin/plans', {
+                    method: id ? 'PUT' : 'POST',
+                    body: JSON.stringify(payload),
+                });
+                if (!res.ok || !res.data.success) {
+                    errEl.textContent = res.data?.error || 'Erro ao salvar plano.';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+                SnapID.toast(res.data.message || 'Plano salvo!', 'success');
+                closePlanModal();
+                loadAdminPlans();
+            } finally {
+                btn.disabled = false;
+            }
+        };
+
+        window.togglePlanActive = async function (id, isActive, isTrial) {
+            if (!isActive && isTrial) {
+                if (!confirm('Atenção: você está desativando o Plano Trial Grátis. Novos cadastros não receberão o período de teste automático. Continuar?')) {
+                    return;
+                }
+            }
+            const res = await SnapID.apiFetch(`/api/admin/plans/${id}`, {
+                method: 'PUT',
+                body: JSON.stringify({ is_active: isActive }),
+            });
+            if (res.ok && res.data.success) {
+                SnapID.toast(res.data.message, 'success');
+                loadAdminPlans();
+            } else {
+                SnapID.toast(res.data?.error || 'Erro ao atualizar plano.', 'error');
+            }
+        };
+
+        window.hardDeletePlan = async function (id, name) {
+            if (!confirm(`Excluir DEFINITIVAMENTE o plano "${name}" do banco de dados? Esta ação não pode ser desfeita.`)) return;
+            const res = await SnapID.apiFetch(`/api/admin/plans/${id}?hard=true`, { method: 'DELETE' });
+            if (res.ok && res.data.success) {
+                SnapID.toast(res.data.message, 'success');
+                loadAdminPlans();
+            } else {
+                SnapID.toast(res.data?.error || 'Não foi possível excluir o plano.', 'error');
+            }
+        };
+
+        // ---- CONTACT CLIENT MODAL (WhatsApp / Email) ----
+        const MSG_TEMPLATES = {
+            custom: { subject: '', body: '' },
+            trial_help: {
+                subject: 'Como estão seus testes no SnapID?',
+                body: 'Olá {nome}! Vi que você está usando o plano {plano} no SnapID. Queria saber se conseguiu integrar nossa API sem dificuldades ou se posso ajudar em algo na configuração!',
+            },
+            expiring: {
+                subject: 'Lembrete sobre o vencimento do seu plano SnapID',
+                body: 'Olá {nome}! Passando para avisar que o ciclo do seu plano {plano} no SnapID está próximo do vencimento. Se precisar de ajuda para renovar via Pix, Cartão ou Boleto, estou à disposição!',
+            },
+            upgrade: {
+                subject: 'Precisa de mais espaço no SnapID? Podemos ajudar!',
+                body: 'Olá {nome}! Notei que você está utilizando bem o plano {plano} no SnapID. Caso precise de mais armazenamento ou de uma condição especial no plano anual, me avise por aqui!',
+            },
+            support: {
+                subject: 'Suporte Técnico SnapID',
+                body: 'Olá {nome}! Aqui é da equipe técnica do SnapID. Em relação à sua conta ({plano}), como posso ajudar você hoje?',
+            },
+        };
+
+        function setMsgChannel(ch) {
+            activeMsgChannel = ch;
+            document.getElementById('msg-ch-system').classList.toggle('active', ch === 'system');
+            document.getElementById('msg-ch-whatsapp').classList.toggle('active', ch === 'whatsapp');
+            document.getElementById('msg-ch-email').classList.toggle('active', ch === 'email');
+            document.getElementById('msg-subject-wrap').classList.toggle('hidden', ch === 'whatsapp');
+            document.getElementById('msg-subject').required = (ch === 'email');
+            const labels = {
+                system: '🔔 Enviar via Sistema',
+                whatsapp: 'Abrir no WhatsApp ↗',
+                email: 'Enviar E-mail Agora',
+            };
+            document.getElementById('msg-submit-btn').textContent = labels[ch] || 'Enviar';
+        }
+
+        document.getElementById('msg-ch-system').onclick = () => setMsgChannel('system');
+        document.getElementById('msg-ch-whatsapp').onclick = () => setMsgChannel('whatsapp');
+        document.getElementById('msg-ch-email').onclick = () => setMsgChannel('email');
+
+        function applyMsgTemplate(key) {
+            if (!activeMsgClient) return;
+            const tpl = MSG_TEMPLATES[key] || MSG_TEMPLATES.custom;
+            const firstName = (activeMsgClient.name || 'cliente').trim().split(/\s+/)[0];
+            const planName = activeMsgClient.plan || 'SnapID';
+            document.getElementById('msg-subject').value = tpl.subject.replace(/\{nome\}/g, firstName).replace(/\{plano\}/g, planName);
+            document.getElementById('msg-body').value = tpl.body.replace(/\{nome\}/g, firstName).replace(/\{plano\}/g, planName);
+        }
+
+        document.getElementById('msg-template').onchange = (e) => applyMsgTemplate(e.target.value);
+
+        function closeMsgModal() {
+            document.getElementById('msg-modal').classList.remove('open');
+        }
+        document.getElementById('msg-modal-close').onclick = closeMsgModal;
+        document.getElementById('msg-modal-cancel').onclick = closeMsgModal;
+
+        window.openMessageModal = async function (clientId) {
+            const c = adminClientsCache.find(x => x.id === clientId);
+            if (!c) return;
+            activeMsgClient = c;
+
+            const hasWa = Boolean(c.whatsapp && String(c.whatsapp).replace(/\D/g, '').length >= 10);
+            document.getElementById('msg-client-meta').textContent =
+                `${c.name || 'Sem nome'} · ${c.email}${c.whatsapp ? ' · WhatsApp: ' + c.whatsapp : ' · Sem WhatsApp'} · Plano: ${c.plan}`;
+            document.getElementById('msg-ch-whatsapp').disabled = !hasWa;
+            document.getElementById('msg-no-wa-hint').classList.toggle('hidden', hasWa);
+            document.getElementById('msg-error').classList.add('hidden');
+            document.getElementById('msg-template').value = 'trial_help';
+
+            setMsgChannel('system');
+            applyMsgTemplate('trial_help');
+            document.getElementById('msg-modal').classList.add('open');
+
+            loadClientMessageHistory(c.id);
+        };
+
+        async function loadClientMessageHistory(clientId) {
+            const listEl = document.getElementById('msg-history-list');
+            listEl.innerHTML = '<div class="text-muted" style="font-size:0.82rem;">Carregando histórico...</div>';
+            const res = await SnapID.apiFetch(`/api/admin/clients/${clientId}/messages`);
+            if (!res.ok || !res.data.success) {
+                listEl.innerHTML = '<div class="text-danger" style="font-size:0.82rem;">Falha ao carregar histórico.</div>';
+                return;
+            }
+            const items = res.data.data || [];
+            if (!items.length) {
+                listEl.innerHTML = '<div class="text-muted" style="font-size:0.82rem;">Nenhuma mensagem enviada para este cliente ainda.</div>';
+                return;
+            }
+            listEl.innerHTML = items.slice().reverse().map(m => {
+                const isClient = m.sender_type === 'client';
+                const badge = isClient
+                    ? '<span class="badge badge-warning">👤 Resposta do Cliente</span>'
+                    : (m.channel === 'whatsapp'
+                        ? '<span class="badge badge-success">📱 WhatsApp</span>'
+                        : (m.channel === 'email'
+                            ? '<span class="badge badge-cyan">✉️ E-mail</span>'
+                            : '<span class="badge badge-success">🔔 Sistema</span>'));
+                const dt = new Date(m.created_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+                return `
+                    <div class="msg-history-item" style="${isClient ? 'border-color:var(--cyan-border);' : ''}">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <div>${badge} ${m.subject ? `<strong>${SnapID.escapeHtml(m.subject)}</strong>` : ''}</div>
+                            <span class="text-muted mono" style="font-size:0.74rem;">${dt}</span>
+                        </div>
+                        <div class="text-secondary" style="white-space:pre-wrap;">${SnapID.escapeHtml(m.message)}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        document.getElementById('msg-form').onsubmit = async (e) => {
+            e.preventDefault();
+            if (!activeMsgClient) return;
+            const errEl = document.getElementById('msg-error');
+            const btn = document.getElementById('msg-submit-btn');
+            errEl.classList.add('hidden');
+
+            const payload = {
+                channel: activeMsgChannel,
+                template_key: document.getElementById('msg-template').value,
+                subject: activeMsgChannel !== 'whatsapp' ? document.getElementById('msg-subject').value.trim() : undefined,
+                message: document.getElementById('msg-body').value.trim(),
+            };
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> Processando...';
+
+            try {
+                const res = await SnapID.apiFetch(`/api/admin/clients/${activeMsgClient.id}/message`, {
+                    method: 'POST',
+                    body: JSON.stringify(payload),
+                });
+                if (!res.ok || !res.data.success) {
+                    errEl.textContent = res.data?.error || 'Falha ao enviar mensagem.';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+
+                if (activeMsgChannel === 'whatsapp' && res.data.data?.whatsapp_url) {
+                    window.open(res.data.data.whatsapp_url, '_blank', 'noopener');
+                    SnapID.toast('WhatsApp aberto com a mensagem preenchida!', 'success');
+                } else {
+                    SnapID.toast(res.data.message || 'E-mail enviado com sucesso!', 'success');
+                }
+
+                loadClientMessageHistory(activeMsgClient.id);
+                loadConversations(true);
+            } finally {
+                btn.disabled = false;
+                setMsgChannel(activeMsgChannel);
+            }
+        };
+
+        // ---- CHECKBOXES & 1-TO-MANY BROADCAST ----
+        window.toggleClientCheck = function (id, checked) {
+            if (checked) selectedClientIds.add(id);
+            else selectedClientIds.delete(id);
+            updateSelectedBroadcastLabel();
+        };
+
+        document.getElementById('chk-select-all').onchange = (e) => {
+            const checked = e.target.checked;
+            document.querySelectorAll('.chk-client').forEach(chk => {
+                chk.checked = checked;
+                const id = parseInt(chk.value, 10);
+                if (checked) selectedClientIds.add(id);
+                else selectedClientIds.delete(id);
+            });
+            updateSelectedBroadcastLabel();
+        };
+
+        function updateSelectedBroadcastLabel() {
+            const count = selectedClientIds.size;
+            const btn = document.getElementById('btn-open-broadcast');
+            btn.textContent = count > 0
+                ? `📢 Enviar em Massa (${count} selecionado${count > 1 ? 's' : ''})`
+                : '📢 Enviar em Massa (1 para vários)';
+            const selOpt = document.querySelector('#bc-target-mode option[value="selected"]');
+            if (selOpt) selOpt.textContent = `Clientes marcados na tabela (${count})`;
+        }
+
+        function setBroadcastChannel(ch) {
+            activeBcChannel = ch;
+            document.querySelectorAll('[data-bc-ch]').forEach(b => b.classList.toggle('active', b.dataset.bcCh === ch));
+            document.getElementById('bc-subject-wrap').classList.toggle('hidden', ch === 'whatsapp');
+            document.getElementById('bc-subject').required = (ch === 'email');
+            const labels = {
+                system: '🔔 Enviar via Sistema em Massa',
+                email: '✉️ Disparar E-mails em Lote',
+                whatsapp: '📱 Preparar Fila WhatsApp (1/N)',
+            };
+            document.getElementById('bc-submit').textContent = labels[ch];
+        }
+
+        document.querySelectorAll('[data-bc-ch]').forEach(b => {
+            b.onclick = () => setBroadcastChannel(b.dataset.bcCh);
+        });
+
+        document.getElementById('bc-target-mode').onchange = (e) => {
+            document.getElementById('bc-plan-wrap').classList.toggle('hidden', e.target.value !== 'plan');
+        };
+
+        document.getElementById('bc-template').onchange = (e) => {
+            const tpl = MSG_TEMPLATES[e.target.value] || MSG_TEMPLATES.custom;
+            document.getElementById('bc-subject').value = tpl.subject;
+            document.getElementById('bc-body').value = tpl.body;
+        };
+
+        window.openBroadcastModal = function () {
+            const planSelect = document.getElementById('bc-plan-id');
+            planSelect.innerHTML = adminPlansCache.map(p => `<option value="${p.id}">${SnapID.escapeHtml(p.name)}</option>`).join('');
+
+            updateSelectedBroadcastLabel();
+            document.getElementById('bc-target-mode').value = selectedClientIds.size > 0 ? 'selected' : 'all_active';
+            document.getElementById('bc-plan-wrap').classList.add('hidden');
+            document.getElementById('bc-compose-view').classList.remove('hidden');
+            document.getElementById('bc-wa-queue-view').classList.add('hidden');
+            document.getElementById('bc-error').classList.add('hidden');
+            setBroadcastChannel('system');
+            document.getElementById('broadcast-modal').classList.add('open');
+        };
+
+        document.getElementById('btn-open-broadcast').onclick = openBroadcastModal;
+        document.getElementById('bc-close').onclick = () => document.getElementById('broadcast-modal').classList.remove('open');
+        document.getElementById('bc-cancel').onclick = () => document.getElementById('broadcast-modal').classList.remove('open');
+        document.getElementById('waq-done').onclick = () => document.getElementById('broadcast-modal').classList.remove('open');
+
+        function renderWaQueueItem() {
+            if (waQueueIdx >= waQueue.length) {
+                SnapID.toast('Fila de WhatsApp concluída!', 'success');
+                document.getElementById('broadcast-modal').classList.remove('open');
+                loadConversations(true);
+                return;
+            }
+            const item = waQueue[waQueueIdx];
+            document.getElementById('waq-progress').textContent = `Destinatário ${waQueueIdx + 1} de ${waQueue.length}`;
+            document.getElementById('waq-name').textContent = item.name;
+            document.getElementById('waq-meta').textContent = `${item.email} · WhatsApp: ${item.whatsapp} · Plano: ${item.plan}`;
+            document.getElementById('waq-msg').textContent = item.message;
+        }
+
+        document.getElementById('waq-open-next').onclick = () => {
+            const item = waQueue[waQueueIdx];
+            if (item && item.whatsapp_url) {
+                window.open(item.whatsapp_url, '_blank', 'noopener');
+            }
+            waQueueIdx++;
+            renderWaQueueItem();
+        };
+        document.getElementById('waq-skip').onclick = () => {
+            waQueueIdx++;
+            renderWaQueueItem();
+        };
+
+        document.getElementById('bc-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const errEl = document.getElementById('bc-error');
+            const btn = document.getElementById('bc-submit');
+            errEl.classList.add('hidden');
+
+            const mode = document.getElementById('bc-target-mode').value;
+            const payload = {
+                channel: activeBcChannel,
+                template_key: document.getElementById('bc-template').value,
+                subject: activeBcChannel !== 'whatsapp' ? document.getElementById('bc-subject').value.trim() : undefined,
+                message: document.getElementById('bc-body').value.trim(),
+            };
+
+            if (mode === 'selected') {
+                if (selectedClientIds.size === 0) {
+                    errEl.textContent = 'Selecione ao menos um cliente na tabela ou escolha um segmento.';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+                payload.client_ids = Array.from(selectedClientIds);
+            } else {
+                payload.segment = mode;
+                if (mode === 'plan') payload.plan_id = parseInt(document.getElementById('bc-plan-id').value, 10);
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> Enviando...';
+            try {
+                const res = await SnapID.apiFetch('/api/admin/messages/broadcast', {
+                    method: 'POST',
+                    body: JSON.stringify(payload),
+                });
+                if (!res.ok || !res.data.success) {
+                    errEl.textContent = res.data?.error || 'Falha no envio em massa.';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+
+                if (activeBcChannel === 'whatsapp') {
+                    waQueue = res.data.data.whatsapp_queue || [];
+                    waQueueIdx = 0;
+                    if (!waQueue.length) {
+                        errEl.textContent = 'Nenhum dos clientes selecionados possui número de WhatsApp cadastrado.';
+                        errEl.classList.remove('hidden');
+                        return;
+                    }
+                    const skipped = res.data.data.skipped_no_whatsapp || 0;
+                    document.getElementById('waq-skipped').textContent = skipped > 0 ? `${skipped} sem WhatsApp` : '';
+                    document.getElementById('bc-compose-view').classList.add('hidden');
+                    document.getElementById('bc-wa-queue-view').classList.remove('hidden');
+                    renderWaQueueItem();
+                } else {
+                    SnapID.toast(res.data.message || 'Envio em massa concluído!', 'success', 5000);
+                    document.getElementById('broadcast-modal').classList.remove('open');
+                    loadConversations(true);
+                }
+            } finally {
+                btn.disabled = false;
+                setBroadcastChannel(activeBcChannel);
+            }
+        };
+
+        // ---- ADMIN INBOX (CENTRAL DE CONVERSAS) ----
+        async function loadConversations(badgeOnly = false) {
+            const res = await SnapID.apiFetch('/api/admin/messages/conversations');
+            if (!res.ok || !res.data.success) return;
+
+            const badge = document.getElementById('adm-inbox-badge');
+            const totalUnread = res.data.total_unread || 0;
+            if (totalUnread > 0) {
+                badge.textContent = totalUnread > 9 ? '9+' : String(totalUnread);
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+
+            if (badgeOnly && document.getElementById('atab-messages').classList.contains('hidden')) return;
+
+            const listEl = document.getElementById('adm-conv-list');
+            const items = res.data.data || [];
+            if (!items.length) {
+                listEl.innerHTML = '<div class="text-muted text-center" style="padding:24px;font-size:0.84rem;">Nenhuma conversa registrada ainda.</div>';
+                return;
+            }
+
+            listEl.innerHTML = items.map(c => {
+                const dt = new Date(c.last_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+                const isActive = activeInboxClientId === c.client_id;
+                return `
+                    <div class="inbox-row ${isActive ? 'active' : ''}" onclick="openConversation(${c.client_id}, '${SnapID.escapeHtml(c.name || c.email)}', '${SnapID.escapeHtml(c.email)}', '${SnapID.escapeHtml(c.whatsapp || '')}')">
+                        <div class="flex items-center justify-between gap-2">
+                            <strong style="font-size:0.88rem;">${SnapID.escapeHtml(c.name || c.email)}</strong>
+                            ${c.unread_from_client > 0 ? `<span class="badge badge-danger" style="padding:1px 6px;font-size:0.68rem;">${c.unread_from_client} nova(s)</span>` : `<span class="text-muted mono" style="font-size:0.7rem;">${dt}</span>`}
+                        </div>
+                        <div class="text-muted" style="font-size:0.76rem;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                            ${c.last_sender_type === 'client' ? '👤 ' : 'Você: '}${SnapID.escapeHtml(c.last_message || '')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.openConversation = async function (clientId, name, email, whatsapp) {
+            activeInboxClientId = clientId;
+            const detail = document.getElementById('adm-conv-detail');
+            detail.innerHTML = '<div class="text-muted text-center" style="padding:32px;">Carregando conversa...</div>';
+
+            const res = await SnapID.apiFetch(`/api/admin/clients/${clientId}/messages?mark_read=true`);
+            if (!res.ok || !res.data.success) {
+                detail.innerHTML = '<div class="text-danger text-center">Erro ao carregar conversa.</div>';
+                return;
+            }
+
+            const msgs = res.data.data || [];
+            const bubbles = msgs.map(m => {
+                const isClient = m.sender_type === 'client';
+                const dt = new Date(m.created_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+                const chTag = isClient ? 'Cliente' : (m.channel === 'whatsapp' ? 'WhatsApp' : (m.channel === 'email' ? 'E-mail' : 'Sistema'));
+                return `
+                    <div class="adm-bubble ${isClient ? 'from-client' : 'from-admin'}">
+                        <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:4px;">
+                            <strong>${isClient ? SnapID.escapeHtml(name) : 'Admin'}</strong> · ${chTag} · <span class="mono">${dt}</span>
+                        </div>
+                        ${m.subject ? `<div style="font-weight:700;margin-bottom:4px;">${SnapID.escapeHtml(m.subject)}</div>` : ''}
+                        <div style="white-space:pre-wrap;">${SnapID.escapeHtml(m.message)}</div>
+                    </div>
+                `;
+            }).join('');
+
+            const hasWa = Boolean(whatsapp && whatsapp.replace(/\D/g, '').length >= 10);
+
+            detail.innerHTML = `
+                <div class="flex items-center justify-between gap-2" style="padding-bottom:10px;border-bottom:1px solid var(--border);">
+                    <div>
+                        <strong style="font-size:1rem;">${SnapID.escapeHtml(name)}</strong>
+                        <div class="text-muted" style="font-size:0.78rem;">${SnapID.escapeHtml(email)}${whatsapp ? ' · ' + SnapID.escapeHtml(whatsapp) : ''}</div>
+                    </div>
+                </div>
+                <div class="admin-chat-scroll" id="adm-chat-scroll">${bubbles || '<div class="text-muted text-center">Sem mensagens.</div>'}</div>
+                <form id="adm-quick-reply-form">
+                    <div class="flex gap-2 mb-2" style="flex-wrap:wrap;">
+                        <select class="form-select" id="adm-qr-channel" style="max-width:170px;">
+                            <option value="system">🔔 Via Sistema</option>
+                            <option value="email">✉️ Via E-mail</option>
+                            ${hasWa ? '<option value="whatsapp">📱 Via WhatsApp</option>' : ''}
+                        </select>
+                        <input class="form-input" id="adm-qr-subject" placeholder="Assunto (obrigatório para e-mail)" style="flex:1;">
+                    </div>
+                    <div class="flex gap-2">
+                        <input class="form-input" id="adm-qr-text" required placeholder="Escreva sua resposta para o cliente..." style="flex:1;">
+                        <button type="submit" class="btn btn-primary" id="adm-qr-btn">Responder →</button>
+                    </div>
+                </form>
+            `;
+
+            const scrollBox = document.getElementById('adm-chat-scroll');
+            if (scrollBox) scrollBox.scrollTop = scrollBox.scrollHeight;
+
+            document.getElementById('adm-quick-reply-form').onsubmit = async (e) => {
+                e.preventDefault();
+                const ch = document.getElementById('adm-qr-channel').value;
+                const subj = document.getElementById('adm-qr-subject').value.trim();
+                const msg = document.getElementById('adm-qr-text').value.trim();
+                if (!msg) return;
+                if (ch === 'email' && !subj) {
+                    SnapID.toast('Informe o assunto para responder via E-mail.', 'warning');
+                    return;
+                }
+                const btn = document.getElementById('adm-qr-btn');
+                btn.disabled = true;
+                try {
+                    const r = await SnapID.apiFetch(`/api/admin/clients/${clientId}/message`, {
+                        method: 'POST',
+                        body: JSON.stringify({ channel: ch, subject: subj || undefined, message: msg }),
+                    });
+                    if (!r.ok || !r.data.success) {
+                        SnapID.toast(r.data?.error || 'Erro ao responder.', 'error');
+                        return;
+                    }
+                    if (ch === 'whatsapp' && r.data.data?.whatsapp_url) {
+                        window.open(r.data.data.whatsapp_url, '_blank', 'noopener');
+                    }
+                    SnapID.toast('Resposta enviada!', 'success');
+                    await openConversation(clientId, name, email, whatsapp);
+                    loadConversations();
+                } finally {
+                    btn.disabled = false;
+                }
+            };
+
+            loadConversations();
+        };
+
+        SnapID.renderNavbar('admin');
+        SnapID.renderFooter();
+        loadAdmin();
+    </script>
+</body>
+
+</html>

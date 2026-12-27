@@ -1,14 +1,21 @@
 # Dependencies
 node_modules/
 
-# Environment files
+# Environment files & Secrets
 .env
 .env.local
 .env.*.local
+snapid.json
+*.pem
+*.key
+.docs
 
 # Uploaded files (optional - remove if you want to track uploads)
 uploads/*
 !uploads/.gitkeep
+tmp_uploads/
+public/uploads/
+doc_logs.txt
 
 # Logs
 logs/

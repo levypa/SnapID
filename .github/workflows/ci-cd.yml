@@ -1,0 +1,197 @@
+name: SnapID CI/CD Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: snapid-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  # ==========================================================
+  # 1. Static Analysis, Secret Hygiene & Dependency Audit
+  # ==========================================================
+  lint-and-security:
+    name: Lint & Security Checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify sensitive files are not tracked in Git
+        run: |
+          for secret_file in ".env" "snapid.json"; do
+            if git ls-files --error-unmatch "$secret_file" >/dev/null 2>&1; then
+              echo "❌ SECURITY ERROR: $secret_file must NEVER be committed to Git!"
+              exit 1
+            fi
+          done
+          echo "✅ No sensitive credential files tracked in Git."
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run ESLint static analysis
+        run: npm run lint
+
+      - name: Production dependency security audit
+        run: npm audit --omit=dev --audit-level=high || true
+
+  # ==========================================================
+  # 2. Automated Unit Tests + Real MySQL 8.0 E2E Tests
+  # ==========================================================
+  test:
+    name: Unit & E2E Tests (MySQL 8.0)
+    runs-on: ubuntu-latest
+    needs: lint-and-security
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci_root_password
+          MYSQL_DATABASE: snapid_db
+          MYSQL_USER: snapid_user
+          MYSQL_PASSWORD: ci_snapid_password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -u snapid_user -pci_snapid_password"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=15
+
+    env:
+      NODE_ENV: test
+      PORT: 3000
+      BASE_URL: http://127.0.0.1:3000
+      CDN_URL: http://127.0.0.1:3000
+      MYSQL_HOST: 127.0.0.1
+      MYSQL_PORT: 3306
+      MYSQL_USER: snapid_user
+      MYSQL_PASSWORD: ci_snapid_password
+      MYSQL_DATABASE: snapid_db
+      SIGNED_URL_SECRET: ci-test-secret
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Initialize MySQL schema
+        run: mysql -h 127.0.0.1 -u snapid_user -pci_snapid_password snapid_db < schema.sql
+
+      - name: Start server, run auto-migrations & execute E2E lifecycle suite
+        run: |
+          node server.js > server.log 2>&1 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true; echo '--- Server Logs ---'; cat server.log" EXIT
+
+          echo "Waiting for /health..."
+          for i in $(seq 1 20); do
+            if curl -sf http://127.0.0.1:3000/health | grep -q '"status":"ok"'; then
+              echo "✅ Server healthy!"
+              break
+            fi
+            sleep 1
+          done
+
+          curl -sf http://127.0.0.1:3000/health
+          echo ""
+          npm run test:e2e -- http://127.0.0.1:3000
+
+  # ==========================================================
+  # 3. Build & Push Production Docker Image (main only)
+  # ==========================================================
+  build-and-push:
+    name: Build & Push Docker Image
+    runs-on: ubuntu-latest
+    needs: test
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set short commit SHA
+        id: vars
+        run: echo "sha_short=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push image (latest + commit SHA)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/snapid:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/snapid:sha-${{ steps.vars.outputs.sha_short }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # ==========================================================
+  # 4. Zero-Downtime Deploy via Portainer Webhook + Smoke Test
+  # ==========================================================
+  deploy-production:
+    name: Deploy to Production (Portainer)
+    runs-on: ubuntu-latest
+    needs: build-and-push
+    environment: production
+    steps:
+      - name: Trigger Portainer Service Webhook
+        run: |
+          if [ -z "${{ secrets.PORTAINER_WEBHOOK_URL }}" ]; then
+            echo "❌ PORTAINER_WEBHOOK_URL secret is not configured."
+            exit 1
+          fi
+          curl --fail --silent --show-error -X POST "${{ secrets.PORTAINER_WEBHOOK_URL }}"
+          echo "✅ Portainer webhook triggered successfully."
+
+      - name: Post-deploy production healthcheck
+        run: |
+          HEALTH_URL="${{ vars.PROD_HEALTH_URL || 'https://snapid.com.br/health' }}"
+          echo "Waiting 15s for Swarm rolling update (start-first)..."
+          sleep 15
+
+          for i in $(seq 1 12); do
+            if curl -sf "$HEALTH_URL" | grep -q '"status":"ok"'; then
+              echo "✅ Production is healthy at $HEALTH_URL!"
+              exit 0
+            fi
+            echo "Attempt $i/12: waiting for healthy response..."
+            sleep 5
+          done
+
+          echo "❌ Production healthcheck failed at $HEALTH_URL"
+          exit 1

@@ -1,21 +1,29 @@
-# SnapID - Hospedagem de Imagens
+# SnapID v2 — Armazenamento Unificado de Arquivos
 
-API minimalista para hospedagem de imagens desenvolvida com Node.js, Express e MongoDB.
+API para hospedagem de arquivos (imagens, vídeos, áudios, documentos) com planos de assinatura, URLs públicas/protegidas, e armazenamento no Google Cloud Storage.
+
+Lembre-se de verificar se há um proxy reverso (Nginx, Cloudflare, etc.) na frente do servidor. Se houver, ajuste também:
+
+Nginx: client_max_body_size 4G; e proxy_read_timeout 600;
+Cloudflare: Limite do plano Free é 100MB — só Enterprise suporta 5GB.
+
 
 ## 🚀 Funcionalidades
 
-- ✅ Upload de imagens (JPEG, PNG, GIF, WEBP)
-- ✅ Geração de chaves de API
-- ✅ Listagem de imagens por usuário
-- ✅ Exclusão de imagens
-- ✅ Expiração automática de imagens
-- ✅ Interface web integrada
+- ✅ Upload de múltiplos tipos de arquivo (imagens, vídeos, áudios, PDFs, etc.)
+- ✅ Armazenamento no Google Cloud Storage (bucket `snapid`)
+- ✅ Planos de assinatura com controle de cota
+- ✅ URLs públicas, protegidas e assinadas (estilo ImageBB)
+- ✅ Autenticação por API Key vinculada ao e-mail
+- ✅ Banco de dados MySQL 8.0 para metadados
+- ✅ Soft-delete e expiração automática de arquivos
+- ✅ Cron jobs para cleanup e expiração de assinaturas
 
 ## 📋 Pré-requisitos
 
 - Node.js 18+
-- MongoDB 4.4+
-- NPM ou Yarn
+- MySQL 8.0+
+- Conta Google Cloud com bucket configurado
 
 ## ⚡ Instalação Local
 
@@ -31,305 +39,177 @@ npm install
 cp .env.example .env
 # Edite o .env com suas configurações
 
+# Crie o banco de dados
+mysql -u root -p < schema.sql
+
 # Inicie o servidor
 npm start
 ```
 
 ## 🐳 Deploy com Docker (Recomendado)
 
-### Início Rápido
-
 ```bash
 # Clone o repositório
 git clone https://github.com/levypa/snapid.git
 cd snapid
 
-# Inicie tudo (app + MongoDB)
+# Inicie tudo (app + MySQL)
 docker compose up -d
+
+# Se já estiver rodando, use: 
+docker-compose down; docker-compose up -d
+
+# Para subir com volume
+docker compose up -d --build
 ```
 
-A aplicação estará disponível em `http://localhost:3000`
+O schema MySQL é criado automaticamente via `docker-entrypoint-initdb.d`.
 
 ### Comandos Docker
 
 ```bash
-# Iniciar containers
-docker compose up -d
-
-# Ver logs em tempo real
-docker compose logs -f
-
-# Ver logs apenas da aplicação
-docker compose logs -f app
-
-# Parar containers
-docker compose down
-
-# Parar e remover volumes (⚠️ apaga dados)
-docker compose down -v
-
-# Rebuild após mudanças no código
-docker compose up -d --build
-
-# Ver status dos containers
-docker compose ps
+docker compose up -d          # Iniciar
+docker compose logs -f        # Logs em tempo real
+docker compose down           # Parar
+docker compose down -v        # Parar e remover dados
+docker compose up -d --build  # Rebuild
 ```
-
-### Configuração de Produção
-
-1. Crie um arquivo `.env` na raiz do projeto:
-
-```env
-PORT=3000
-BASE_URL=https://seudominio.com
-```
-
-2. Para produção com domínio próprio, use com Nginx/Traefik como reverse proxy.
 
 ### Estrutura Docker
 
 | Container | Porta | Descrição |
-|-----------|-------|-----------|
+|---|---|---|
 | `snapid-app` | 3000 | Aplicação Node.js |
-| `snapid-mongo` | 27017 | Banco de dados MongoDB |
+| `snapid-mysql` | 3306 | Banco de dados MySQL 8.0 |
 
-### Volumes Persistentes
+## 💰 Planos de Assinatura
 
-- `snapid_uploads_data` - Imagens enviadas
-- `snapid_mongo_data` - Dados do MongoDB
-
-```bash
-# Ver volumes
-docker volume ls | grep snapid
-
-# Backup do MongoDB
-docker exec snapid-mongo mongodump --out /data/backup
-
-# Copiar backup para host
-docker cp snapid-mongo:/data/backup ./backup
-```
-
----
-
-## 🌐 Deploy em VPS (Manual)
-
-### 1. Preparar o Servidor (Ubuntu/Debian)
-
-```bash
-# Atualizar sistema
-sudo apt update && sudo apt upgrade -y
-
-# Instalar Node.js 20 LTS
-curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
-sudo apt install -y nodejs
-
-# Verificar instalação
-node -v
-npm -v
-```
-
-### 2. Instalar MongoDB
-
-```bash
-# Importar chave GPG do MongoDB
-curl -fsSL https://www.mongodb.org/static/pgp/server-7.0.asc | sudo gpg -o /usr/share/keyrings/mongodb-server-7.0.gpg --dearmor
-
-# Adicionar repositório (Ubuntu 22.04)
-echo "deb [ arch=amd64,arm64 signed-by=/usr/share/keyrings/mongodb-server-7.0.gpg ] https://repo.mongodb.org/apt/ubuntu jammy/mongodb-org/7.0 multiverse" | sudo tee /etc/apt/sources.list.d/mongodb-org-7.0.list
-
-# Instalar MongoDB
-sudo apt update
-sudo apt install -y mongodb-org
-
-# Iniciar e habilitar o serviço
-sudo systemctl start mongod
-sudo systemctl enable mongod
-
-# Verificar status
-sudo systemctl status mongod
-```
-
-### 3. Configurar Aplicação
-
-```bash
-# Criar usuário para a aplicação (recomendado)
-sudo useradd -m -s /bin/bash snapid
-sudo su - snapid
-
-# Clonar repositório
-git clone https://github.com/levypa/snapid.git
-cd snapid
-
-# Instalar dependências
-npm install --production
-
-# Criar arquivo .env
-nano .env
-```
-
-Conteúdo do `.env`:
-```env
-MONGO_URI=mongodb://localhost:27017/snapid
-PORT=3000
-BASE_URL=https://seudominio.com
-```
-
-### 4. Configurar PM2 (Process Manager)
-
-```bash
-# Instalar PM2 globalmente
-sudo npm install -g pm2
-
-# Iniciar aplicação com PM2
-pm2 start server.js --name snapid
-
-# Configurar inicialização automática
-pm2 startup
-pm2 save
-
-# Comandos úteis
-pm2 logs snapid     # Ver logs
-pm2 restart snapid  # Reiniciar
-pm2 stop snapid     # Parar
-pm2 status          # Status
-```
-
-### 5. Configurar Nginx (Reverse Proxy)
-
-```bash
-# Instalar Nginx
-sudo apt install -y nginx
-
-# Criar configuração do site
-sudo nano /etc/nginx/sites-available/snapid
-```
-
-Conteúdo:
-```nginx
-server {
-    listen 80;
-    server_name seudominio.com www.seudominio.com;
-
-    # Limite de upload (ajuste conforme necessário)
-    client_max_body_size 10M;
-
-    location / {
-        proxy_pass http://127.0.0.1:3000;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection 'upgrade';
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_cache_bypass $http_upgrade;
-    }
-}
-```
-
-```bash
-# Ativar site
-sudo ln -s /etc/nginx/sites-available/snapid /etc/nginx/sites-enabled/
-
-# Remover configuração padrão
-sudo rm /etc/nginx/sites-enabled/default
-
-# Testar configuração
-sudo nginx -t
-
-# Reiniciar Nginx
-sudo systemctl restart nginx
-```
-
-### 6. Configurar SSL (Let's Encrypt)
-
-```bash
-# Instalar Certbot
-sudo apt install -y certbot python3-certbot-nginx
-
-# Obter certificado SSL
-sudo certbot --nginx -d seudominio.com -d www.seudominio.com
-
-# Renovação automática (já configurada, mas pode testar)
-sudo certbot renew --dry-run
-```
-
-### 7. Configurar Firewall
-
-```bash
-# Permitir SSH, HTTP e HTTPS
-sudo ufw allow ssh
-sudo ufw allow 'Nginx Full'
-sudo ufw enable
-sudo ufw status
-```
-
-## 🔧 Configurações Adicionais
-
-### Backup do MongoDB
-
-```bash
-# Criar script de backup
-nano ~/backup-snapid.sh
-```
-
-```bash
-#!/bin/bash
-DATE=$(date +%Y%m%d_%H%M%S)
-BACKUP_DIR="/home/snapid/backups"
-mkdir -p $BACKUP_DIR
-mongodump --db snapid --out $BACKUP_DIR/snapid_$DATE
-# Manter apenas últimos 7 dias
-find $BACKUP_DIR -type d -mtime +7 -exec rm -rf {} +
-```
-
-```bash
-# Tornar executável e agendar
-chmod +x ~/backup-snapid.sh
-crontab -e
-# Adicionar: 0 2 * * * /home/snapid/backup-snapid.sh
-```
-
-### Limpar Uploads Antigos
-
-O sistema já possui um cron job interno que limpa imagens expiradas automaticamente.
-
-## 📊 Monitoramento
-
-```bash
-# Logs da aplicação
-pm2 logs snapid
-
-# Uso de recursos
-pm2 monit
-
-# Status do MongoDB
-sudo systemctl status mongod
-
-# Espaço em disco
-df -h
-```
-
-## 🔒 Segurança Recomendada
-
-1. **Altere a porta SSH padrão**
-2. **Use autenticação por chave SSH**
-3. **Configure fail2ban**
-4. **Mantenha o sistema atualizado**
-5. **Configure backups regulares**
+| Plano | Armazenamento | Mensal | Anual |
+|---|---|---|---|
+| **Básico** | 5 GB | R$ 20,00 | R$ 200,00 |
+| **Intermediário** ⭐ | 10 GB | R$ 30,00 | R$ 300,00 |
+| **Avançado** | 15 GB | R$ 35,00 | R$ 350,00 |
+| **Customizado** | Sob demanda | Sob consulta | Sob consulta |
 
 ## 📝 API Endpoints
 
+### Autenticação e Planos
+
 | Método | Endpoint | Descrição |
-|--------|----------|-----------|
-| POST | `/api/key` | Gerar nova chave de API |
-| POST | `/upload?key=` | Enviar imagem |
-| GET | `/api/my-images?key=` | Listar minhas imagens |
-| GET | `/image/:id` | Obter detalhes da imagem |
-| DELETE | `/image/:id?key=` | Excluir imagem |
+|---|---|---|
+| `POST` | `/api/register` | Registrar cliente (email → API Key) |
+| `GET` | `/api/plans` | Listar planos disponíveis |
+| `POST` | `/api/subscribe` | Assinar um plano |
+| `PUT` | `/api/subscription/change` | Trocar de plano |
+| `GET` | `/api/subscription/history` | Histórico de assinaturas |
+| `GET` | `/api/usage` | Uso de armazenamento |
+
+### Arquivos
+
+| Método | Endpoint | Descrição |
+|---|---|---|
+| `POST` | `/upload?key=` | Upload de arquivo |
+| `GET` | `/api/files?key=` | Listar meus arquivos |
+| `GET` | `/api/files/:uuid` | Detalhes do arquivo |
+| `DELETE` | `/api/files/:uuid?key=` | Deletar arquivo |
+| `GET` | `/file/:uuid.ext` | Acessar arquivo (público) |
+| `POST` | `/api/files/:uuid/signed-url` | Gerar URL assinada |
+
+### Administração
+
+| Método | Endpoint | Descrição |
+|---|---|---|
+| `GET` | `/api/admin/stats` | Estatísticas globais (clientes, receita, storage) |
+| `GET` | `/api/admin/clients` | Listar clientes (paginação, busca, filtro por status) |
+| `GET` | `/api/admin/clients/:id` | Detalhes completos de um cliente |
+| `PUT` | `/api/admin/clients/:id/status` | Suspender/ativar/cancelar um cliente |
+
+> **Nota:** Todas as rotas `/api/admin/*` exigem uma API Key de um cliente com `is_admin = true`.
+
+### Tornando-se Administrador
+
+```bash
+# Via script CLI
+node scripts/make-admin.js admin@seuemail.com
+
+# Ou via SQL direto
+UPDATE clients SET is_admin = TRUE WHERE email = 'admin@seuemail.com';
+```
+
+Acesse o painel administrativo em `/admin.html`.
+
+### Exemplos de Uso
+
+```bash
+# 1. Registrar e obter API Key
+curl -X POST http://localhost:3000/api/register \
+  -H "Content-Type: application/json" \
+  -d '{"email": "user@example.com", "name": "John"}'
+
+# 2. Assinar plano Intermediário (id=2)
+curl -X POST http://localhost:3000/api/subscribe?key=sk_YOUR_KEY \
+  -H "Content-Type: application/json" \
+  -d '{"plan_id": 2, "billing_cycle": "monthly"}'
+
+# 3. Upload de arquivo
+curl -X POST http://localhost:3000/upload?key=sk_YOUR_KEY \
+  -F "file=@photo.jpg"
+
+# 4. Listar arquivos
+curl http://localhost:3000/api/files?key=sk_YOUR_KEY
+
+# 5. Verificar uso
+curl http://localhost:3000/api/usage?key=sk_YOUR_KEY
+```
+
+## 🔧 Administração MySQL (mysqladmin)
+
+```bash
+# Status do MySQL
+mysqladmin -u snapid_user -p status
+
+# Monitorar conexões
+mysqladmin -u snapid_user -p processlist
+
+# Backup completo
+mysqldump -u snapid_user -p --single-transaction snapid_db > backup.sql
+
+# Verificar tabelas
+mysqlcheck -u snapid_user -p --check snapid_db
+```
+
+## 🔄 Migração do MongoDB
+
+Se você possui dados no MongoDB antigo:
+
+```bash
+# Adicione MONGO_URI ao .env temporariamente
+# Instale mongoose: npm install mongoose
+node scripts/migrate_mongo_to_mysql.js
+# Após migração: npm uninstall mongoose
+```
+## Subir para o Dockerhub
+
+```bash
+# 1. Faça login no Docker Hub
+docker login
+
+# 2. Crie e taggeie a imagem diretamente para o seu repositório
+docker build -t levypa/snapid:latest .
+
+# 3. Envie para o Docker Hub
+docker push levypa/snapid:latest
+```
+
+## 🔒 Segurança
+
+1. **Nunca commite** `snapid.json` ou `.env` no repositório
+2. Use **Secret Manager** do GCP para credenciais em produção
+3. Configure **firewall** (UFW) permitindo apenas SSH, HTTP e HTTPS
+4. Use **SSL/TLS** com Let's Encrypt via Nginx reverse proxy
 
 ## 📄 Licença
 
-MIT License - © 2026 LevyPA®
+MIT License — © 2026 LevyPA®
 
-**Site:** [opengptx.com.br](https://opengptx.com.br)
+**Site:** [snapid.com.br](https://snapid.com.br)

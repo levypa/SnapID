@@ -1,0 +1,289 @@
+/* ==========================================================
+   SnapID v2 - Folha de Estilos do Modal de Documentos Legais
+   ========================================================== */
+
+/* Container Principal do Modal (Fundo Desfocado) */
+.snapid-legal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(15, 23, 42, 0.65); /* Slate escuro com transparência */
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100000; /* Garante que fique acima de outros modais da página */
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.snapid-legal-overlay.snapid-active {
+    opacity: 1;
+    pointer-events: all;
+}
+
+/* Caixa do Modal */
+.snapid-legal-modal {
+    background: var(--card-bg, #ffffff);
+    border-radius: var(--radius, 16px);
+    width: 90%;
+    max-width: 800px;
+    height: 85vh;
+    max-height: 700px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    border: 1px solid var(--border, #e2e8f0);
+    transform: translateY(20px) scale(0.98);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    overflow: hidden;
+}
+
+.snapid-legal-overlay.snapid-active .snapid-legal-modal {
+    transform: translateY(0) scale(1);
+}
+
+/* Cabeçalho do Modal */
+.snapid-legal-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border, #e2e8f0);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.02);
+}
+
+/* Navegação por Abas */
+.snapid-legal-tabs {
+    display: flex;
+    gap: 8px;
+}
+
+.snapid-legal-tab {
+    background: transparent;
+    border: none;
+    color: var(--text-muted, #64748b);
+    padding: 10px 18px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    outline: none;
+}
+
+.snapid-legal-tab:hover {
+    color: var(--text, #1e293b);
+    background: var(--info-light, rgba(59, 130, 246, 0.05));
+}
+
+.snapid-legal-tab.snapid-active {
+    color: var(--accent, #3b82f6);
+    background: var(--info-light, rgba(59, 130, 246, 0.1));
+}
+
+/* Botão Fechar do Canto Superior */
+.snapid-legal-close-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted, #64748b);
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.snapid-legal-close-btn:hover {
+    background: var(--danger-light, rgba(239, 68, 68, 0.1));
+    color: var(--danger, #ef4444);
+}
+
+/* Área de Conteúdo do Modal (Rolável) */
+.snapid-legal-body {
+    flex: 1;
+    padding: 24px;
+    overflow-y: auto;
+    background: var(--card-bg, #ffffff);
+    color: var(--text, #1e293b);
+    font-size: 0.95rem;
+    line-height: 1.6;
+}
+
+/* Esconder os conteúdos inativos */
+.snapid-legal-pane {
+    display: none;
+}
+
+.snapid-legal-pane.snapid-active {
+    display: block;
+    animation: snapid-fade-in 0.2s ease-out forwards;
+}
+
+/* Rodapé do Modal */
+.snapid-legal-footer {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border, #e2e8f0);
+    display: flex;
+    justify-content: flex-end;
+    background: rgba(248, 250, 252, 0.5);
+}
+
+/* Estilo do Botão Fechar Principal */
+.snapid-legal-close-action {
+    background: var(--accent, #3b82f6);
+    color: #ffffff;
+    border: none;
+    padding: 10px 20px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    border-radius: var(--radius-sm, 10px);
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.snapid-legal-close-action:hover {
+    background: var(--accent-hover, #2563eb);
+}
+
+/* Estilização Interna da Documentação */
+.snapid-legal-pane h1 {
+    font-size: 1.6rem;
+    font-weight: 800;
+    margin-bottom: 8px;
+    color: var(--primary, #1e293b);
+}
+
+.snapid-legal-pane .snapid-doc-meta {
+    font-size: 0.85rem;
+    color: var(--text-muted, #64748b);
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--border, #e2e8f0);
+    padding-bottom: 12px;
+}
+
+.snapid-legal-pane h2 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin-top: 24px;
+    margin-bottom: 10px;
+    color: var(--primary, #1e293b);
+}
+
+.snapid-legal-pane p {
+    margin-bottom: 14px;
+    text-align: justify;
+}
+
+.snapid-legal-pane ul, .snapid-legal-pane ol {
+    margin-bottom: 16px;
+    padding-left: 20px;
+}
+
+.snapid-legal-pane li {
+    margin-bottom: 8px;
+}
+
+.snapid-legal-pane strong {
+    color: var(--primary, #1e293b);
+}
+
+/* Alertas Estilizados */
+.snapid-legal-alert {
+    background: var(--info-light, rgba(59, 130, 246, 0.05));
+    border-left: 4px solid var(--accent, #3b82f6);
+    padding: 12px 16px;
+    border-radius: 0 8px 8px 0;
+    margin: 16px 0;
+    font-size: 0.9rem;
+}
+
+.snapid-legal-alert.snapid-warning {
+    background: var(--warning-light, rgba(245, 158, 11, 0.05));
+    border-left-color: var(--warning, #f59e0b);
+}
+
+/* Tabelas */
+.snapid-legal-pane table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    font-size: 0.88rem;
+}
+
+.snapid-legal-pane th, .snapid-legal-pane td {
+    border: 1px solid var(--border, #e2e8f0);
+    padding: 10px 12px;
+    text-align: left;
+}
+
+.snapid-legal-pane th {
+    background: rgba(241, 245, 249, 0.5);
+    font-weight: 700;
+}
+
+/* Responsividade do Scroll e Caixa */
+@media (max-width: 640px) {
+    .snapid-legal-modal {
+        width: 100%;
+        height: 100vh;
+        max-height: 100%;
+        border-radius: 0;
+        border: none;
+    }
+    
+    .snapid-legal-header {
+        padding: 16px;
+    }
+    
+    .snapid-legal-body {
+        padding: 16px;
+    }
+    
+    .snapid-legal-footer {
+        padding: 12px 16px;
+    }
+    
+    .snapid-legal-tab {
+        padding: 8px 12px;
+        font-size: 0.88rem;
+    }
+}
+
+/* Animações */
+@keyframes snapid-fade-in {
+    from {
+        opacity: 0;
+        transform: translateY(5px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Custom Scrollbar para o corpo */
+.snapid-legal-body::-webkit-scrollbar {
+    width: 8px;
+}
+
+.snapid-legal-body::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.snapid-legal-body::-webkit-scrollbar-thumb {
+    background-color: var(--border, #e2e8f0);
+    border-radius: 4px;
+}
+
+.snapid-legal-body::-webkit-scrollbar-thumb:hover {
+    background-color: var(--text-muted, #64748b);
+}

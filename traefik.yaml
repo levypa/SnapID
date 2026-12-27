@@ -1,0 +1,81 @@
+services:
+  traefik:
+    image: traefik:latest
+    command:
+      - "--api.dashboard=true"
+      
+      # Providers
+      - "--providers.swarm.endpoint=unix:///var/run/docker.sock"
+      - "--providers.swarm.exposedbydefault=false"
+      - "--providers.swarm.network=network_public"
+      
+      # Entrypoints
+      - "--entrypoints.web.address=:80"
+      - "--entrypoints.websecure.address=:443"
+      - "--entrypoints.web.transport.respondingTimeouts.readTimeout=14400s"
+      - "--entrypoints.websecure.transport.respondingTimeouts.readTimeout=14400s"
+      
+      # Redirecionamento Global
+      - "--entrypoints.web.http.redirections.entryPoint.to=websecure"
+      - "--entrypoints.web.http.redirections.entryPoint.scheme=https"
+      - "--entrypoints.web.http.redirections.entryPoint.permanent=true"
+      
+      # Let's Encrypt (ACME)
+      - "--certificatesresolvers.letsencryptresolver.acme.httpchallenge=true"
+      - "--certificatesresolvers.letsencryptresolver.acme.httpchallenge.entrypoint=web"
+      - "--certificatesresolvers.letsencryptresolver.acme.email=levypa@gmail.com"
+      - "--certificatesresolvers.letsencryptresolver.acme.storage=/etc/traefik/letsencrypt/acme.json"
+      
+      # Logs
+      - "--log.level=INFO"
+      - "--accesslog=true"
+      
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+      labels:
+        - "traefik.enable=true"
+        # ConfiguraÃ§Ã£o da Dashboard
+        - "traefik.http.routers.api.rule=Host(`traefik.opengptx.com.br`)" 
+        - "traefik.http.routers.api.service=api@internal"
+        - "traefik.http.routers.api.middlewares=auth"
+        
+        # IMPORTANTE: Se o hash que vocÃª gerou lÃ¡ em cima tiver o sÃ­mbolo $, 
+        # vocÃª precisa duplicÃ¡-lo para $$ no docker-compose (exemplo abaixo)
+        - "traefik.http.middlewares.auth.basicauth.users=admin:$$apr1$$tORG0cXL$$6XQE42S.gh4RBJrtjkMzE." 
+        
+        - "traefik.http.routers.api.tls.certresolver=letsencryptresolver"
+        
+        # Corrigindo o erro "port is missing"
+        - "traefik.http.services.traefik.loadbalancer.server.port=8080"
+
+
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock:ro"
+      - "vol_certificates:/etc/traefik/letsencrypt"
+      
+    ports:
+      - target: 80
+        published: 80
+        mode: host
+      - target: 443
+        published: 443
+        mode: host
+        
+    networks:
+      - network_public
+
+volumes:
+  vol_shared:
+    external: true
+    name: volume_swarm_shared
+  vol_certificates:
+    external: true
+    name: volume_swarm_certificates
+
+networks:
+  network_public:
+    external: true
+    name: network_public

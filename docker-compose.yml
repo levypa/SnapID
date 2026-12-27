@@ -1,5 +1,5 @@
-# SnapID - Docker Compose
-# Inicia a aplicação e o MongoDB
+# SnapID v2 - Docker Compose
+# Inicia a aplicação e o MySQL
 
 services:
   # Aplicação SnapID
@@ -12,38 +12,67 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=3000
-      - MONGO_URI=mongodb://mongo:27017/snapid
+      - TZ=America/Sao_Paulo
+      - LANGUAGE_CODE=${LANGUAGE_CODE:-pt-BR}
+      - TIME_ZONE=${TIME_ZONE:-America/Sao_Paulo}
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
+      - MYSQL_USER=snapid_user
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-snapid_secret_2024}
+      - MYSQL_DATABASE=snapid_db
       - BASE_URL=${BASE_URL:-http://localhost:3000}
+      - CDN_URL=${CDN_URL:-http://localhost:3000}
+      - GOOGLE_CLOUD_PROJECT_ID=${GOOGLE_CLOUD_PROJECT_ID:-storage-485723}
+      - GOOGLE_CLOUD_BUCKET_NAME=${GOOGLE_CLOUD_BUCKET_NAME:-snapid}
+      - GOOGLE_CLOUD_KEYFILE=snapid.json
+      - SIGNED_URL_SECRET=${SIGNED_URL_SECRET:-change-in-production}
+      - MP_ACCESS_TOKEN=${MP_ACCESS_TOKEN}
+      - MP_PUBLIC_KEY=${MP_PUBLIC_KEY}
+      - MP_WEBHOOK_SECRET=${MP_WEBHOOK_SECRET}
+      - RESEND_API_KEY=${RESEND_API_KEY}
+      - RESEND_FROM_EMAIL=${RESEND_FROM_EMAIL}
+      - RESEND_FROM_NAME=${RESEND_FROM_NAME}
     volumes:
-      - uploads_data:/app/uploads
+      - ./snapid.json:/app/snapid.json:ro
+      - ./public:/app/public
     depends_on:
-      mongo:
+      mysql:
         condition: service_healthy
     networks:
       - snapid-network
 
-  # MongoDB
-  mongo:
-    image: mongo:7
-    container_name: snapid-mongo
+  # MySQL 8.0
+  mysql:
+    image: mysql:8.0
+    container_name: snapid-mysql
     restart: unless-stopped
     ports:
-      - "27017:27017"
+      - "3306:3306"
+    environment:
+      - TZ=America/Sao_Paulo
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-root_secret_2024}
+      - MYSQL_DATABASE=snapid_db
+      - MYSQL_USER=snapid_user
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-snapid_secret_2024}
     volumes:
-      - mongo_data:/data/db
+      - mysql_data:/var/lib/mysql
+      - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./mysql-charset.cnf:/etc/mysql/conf.d/charset.cnf:ro
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --default-authentication-plugin=mysql_native_password
     healthcheck:
-      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "snapid_user", "-p${MYSQL_PASSWORD:-snapid_secret_2024}"]
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 10s
+      start_period: 30s
     networks:
       - snapid-network
 
 volumes:
-  uploads_data:
-    driver: local
-  mongo_data:
+  mysql_data:
     driver: local
 
 networks:

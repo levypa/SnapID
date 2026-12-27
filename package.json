@@ -1,17 +1,26 @@
 {
   "name": "snapid",
-  "version": "1.0.0",
-  "description": "SnapID - API minimalista para hospedagem de imagens",
+  "version": "2.0.0",
+  "description": "SnapID - API de armazenamento unificado de arquivos (imagens, vídeos, áudios, documentos) com planos de assinatura",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node server.js"
+    "dev": "node server.js",
+    "lint": "eslint .",
+    "test": "node --test tests",
+    "test:e2e": "node scripts/verify_e2e.js",
+    "migrate": "node scripts/migrate_mongo_to_mysql.js",
+    "migrate:db": "node scripts/run-migrations.js",
+    "schema": "mysql -u root -p snapid_db < schema.sql"
   },
   "keywords": [
-    "image",
+    "file",
+    "storage",
     "hosting",
     "api",
-    "upload"
+    "upload",
+    "gcs",
+    "cloud"
   ],
   "author": "LevyPA",
   "license": "MIT",
@@ -19,14 +28,19 @@
     "node": ">=18.0.0"
   },
   "dependencies": {
+    "@google-cloud/storage": "^5.18.3",
+    "archiver": "^8.0.0",
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
     "express": "^5.2.1",
-    "form-data": "^4.0.5",
-    "mongoose": "^8.20.2",
+    "mercadopago": "^3.2.0",
     "multer": "^2.0.2",
+    "mysql2": "^3.12.0",
     "node-cron": "^4.2.1",
-    "node-fetch": "^3.3.2",
+    "nodemailer": "^9.0.3",
     "uuid": "^13.0.0"
+  },
+  "devDependencies": {
+    "eslint": "^10.17.0"
   }
 }

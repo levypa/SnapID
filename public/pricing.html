@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planos e Preços — SnapID</title>
+    <meta name="description" content="Comece grátis por 30 dias com 2 GB ou escolha o plano ideal para sua aplicação. Pagamento via Pix, Cartão de Crédito ou Boleto.">
+    <script src="https://sdk.mercadopago.com/js/v2"></script>
+    <link rel="stylesheet" href="/assets/theme.css">
+    <link rel="stylesheet" href="/legal-modal.css">
+    <style>
+        .pricing-hero {
+            padding: 56px 0 36px;
+            text-align: center;
+            background: radial-gradient(ellipse 65% 45% at 50% 0%, rgba(16, 185, 129, 0.14), transparent 70%);
+        }
+        .pricing-hero h1 {
+            font-size: clamp(1.9rem, 3.6vw, 2.8rem);
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            margin: 12px 0;
+        }
+        .pricing-hero p {
+            color: var(--text-secondary);
+            max-width: 640px;
+            margin: 0 auto 24px;
+        }
+        .billing-switch {
+            display: inline-flex;
+            align-items: center;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-strong);
+            border-radius: 999px;
+            padding: 4px;
+            gap: 4px;
+        }
+        .billing-opt {
+            padding: 8px 18px;
+            border-radius: 999px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 0.88rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .billing-opt.active {
+            background: var(--accent);
+            color: #031910;
+        }
+        .trial-callout {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            flex-wrap: wrap;
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(56, 189, 248, 0.08));
+            border: 1px solid var(--accent-border);
+            border-radius: var(--radius-lg);
+            padding: 22px 26px;
+            margin-bottom: 32px;
+        }
+        .plans-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 20px;
+        }
+        .plan-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 26px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            transition: border-color 0.2s ease, transform 0.2s ease;
+        }
+        .plan-card:hover {
+            border-color: var(--border-strong);
+            transform: translateY(-2px);
+        }
+        .plan-card.recommended {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 1px var(--accent-border), var(--shadow-md);
+        }
+        .plan-card.current-plan {
+            border-color: var(--cyan);
+        }
+        .plan-storage {
+            font-size: 1.65rem;
+            font-weight: 800;
+            font-family: var(--font-mono);
+            color: var(--text-primary);
+            margin: 6px 0 14px;
+        }
+        .plan-price {
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+        }
+        .plan-price small {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+        .plan-equiv {
+            font-size: 0.8rem;
+            color: var(--accent);
+            min-height: 20px;
+            margin-bottom: 16px;
+        }
+        .plan-features {
+            list-style: none;
+            margin: 14px 0 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 0.86rem;
+            color: var(--text-secondary);
+            flex: 1;
+        }
+        .plan-features li::before {
+            content: '✓ ';
+            color: var(--accent);
+            font-weight: 700;
+        }
+        .checkout-summary {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 18px;
+        }
+        .pay-methods {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+        .pay-method-btn {
+            padding: 11px 8px;
+            background: var(--bg-canvas);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .pay-method-btn.active {
+            background: var(--accent-soft);
+            border-color: var(--accent);
+            color: var(--text-primary);
+        }
+        .pix-box {
+            text-align: center;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 20px;
+        }
+        .pix-qr {
+            width: 210px;
+            height: 210px;
+            border-radius: 10px;
+            background: #fff;
+            padding: 10px;
+            margin: 12px auto;
+            display: block;
+        }
+        .pix-poll-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 14px;
+            border-radius: 999px;
+            background: var(--cyan-soft);
+            border: 1px solid var(--cyan-border);
+            color: #7dd3fc;
+            font-size: 0.82rem;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+        .faq-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            margin-top: 48px;
+        }
+        @media (max-width: 760px) {
+            .faq-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div id="snap-navbar"></div>
+
+    <section class="pricing-hero">
+        <div class="container">
+            <span class="badge badge-success">Sem surpresas · Ativação instantânea</span>
+            <h1>Planos claros para escalar sua API</h1>
+            <p>Todos os planos incluem uploads de até 10 GB, álbuns virtuais, URLs assinadas, slugs amigáveis e backup ZIP completo. Comece grátis por 30 dias sem cartão.</p>
+            <div class="billing-switch" role="tablist">
+                <button class="billing-opt active" id="btn-monthly" data-cycle="monthly">Mensal</button>
+                <button class="billing-opt" id="btn-annual" data-cycle="annual">Anual <span class="badge badge-success" style="margin-left:6px;padding:1px 7px;font-size:0.7rem;">-17% (2 meses grátis)</span></button>
+            </div>
+        </div>
+    </section>
+
+    <main class="container" style="padding-bottom: 40px;">
+        <!-- Free Trial Banner -->
+        <div class="trial-callout">
+            <div>
+                <div class="flex items-center gap-2 mb-1">
+                    <span class="badge badge-cyan">GRÁTIS POR 30 DIAS</span>
+                    <span class="text-muted" style="font-size:0.82rem;">Sem cartão de crédito</span>
+                </div>
+                <h2 style="font-size:1.25rem;font-weight:800;">Plano Trial Grátis — 2 GB completos para testar tudo</h2>
+                <p class="text-secondary" style="font-size:0.88rem;margin-top:4px;">
+                    Teste uploads, API REST, álbuns e links amigáveis por 30 dias. Após esse prazo, você pode contratar qualquer plano abaixo ou usar mais 30 dias em modo somente leitura para baixar seus arquivos ou excluir sua conta.
+                </p>
+            </div>
+            <button class="btn btn-primary btn-lg" id="trial-cta-btn">Começar Teste Grátis</button>
+        </div>
+
+        <!-- Paid Plans Grid -->
+        <div class="plans-grid" id="plans-grid">
+            <div class="card text-center text-secondary">Carregando planos...</div>
+        </div>
+
+        <!-- FAQ / Billing Clarity -->
+        <div class="faq-grid">
+            <div class="card">
+                <h3 class="card-title mb-1">Preciso cadastrar cartão para testar?</h3>
+                <p class="card-subtitle">Não. Ao criar sua conta, o teste grátis de 30 dias com 2 GB é ativado automaticamente sem nenhum dado de pagamento.</p>
+            </div>
+            <div class="card">
+                <h3 class="card-title mb-1">A cobrança é renovada automaticamente?</h3>
+                <p class="card-subtitle">Não há cobrança surpresa no cartão. Os pagamentos são avulsos por ciclo (30 dias no mensal ou 365 dias no anual) via Pix, Cartão ou Boleto, com avisos prévios antes do vencimento.</p>
+            </div>
+            <div class="card">
+                <h3 class="card-title mb-1">O que acontece se meu plano vencer?</h3>
+                <p class="card-subtitle">Você ganha 30 dias em modo somente leitura (seus arquivos e links continuam disponíveis para visualização e download ZIP). Depois, os dados ficam retidos por mais 30 dias em paywall antes da exclusão definitiva.</p>
+            </div>
+            <div class="card">
+                <h3 class="card-title mb-1">Posso fazer upgrade a qualquer momento?</h3>
+                <p class="card-subtitle">Sim! Ao escolher um plano maior durante o trial ou plano ativo, sua nova cota é liberada imediatamente assim que o pagamento é confirmado.</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- CHECKOUT MODAL -->
+    <div class="modal-backdrop" id="checkout-modal">
+        <div class="modal-panel modal-lg">
+            <button class="modal-close" id="checkout-close">&times;</button>
+
+            <h2 style="font-size:1.3rem;font-weight:800;margin-bottom:4px;">Finalizar Contratação</h2>
+            <p class="text-secondary mb-2" style="font-size:0.86rem;">Pagamento seguro processado pelo Mercado Pago.</p>
+
+            <div class="checkout-summary">
+                <div>
+                    <div style="font-weight:700;font-size:1rem;" id="co-plan-name">Plano</div>
+                    <div class="text-secondary" style="font-size:0.82rem;" id="co-plan-meta">Armazenamento · Ciclo</div>
+                </div>
+                <div style="text-align:right;">
+                    <div style="font-size:1.35rem;font-weight:800;color:var(--accent);" id="co-plan-price">R$ 0,00</div>
+                    <div class="text-muted" style="font-size:0.75rem;" id="co-plan-cycle">Cobrança única pelo período</div>
+                </div>
+            </div>
+
+            <!-- STEP 1: Inline Auth (shown automatically if visitor is not logged in) -->
+            <div id="co-step-auth" class="hidden">
+                <div class="banner banner-trial" style="margin-bottom:16px;padding:12px 14px;">
+                    <div class="banner-content">
+                        <h3 style="font-size:0.9rem;">Passo 1 de 2 — Identifique sua conta</h3>
+                        <p style="font-size:0.82rem;">Crie sua conta rapidamente ou informe sua API Key para continuar o pagamento deste plano.</p>
+                    </div>
+                </div>
+                <div class="tabs" style="margin-bottom:14px;">
+                    <button class="tab-btn active" data-co-auth="register">Sou novo (Criar Conta)</button>
+                    <button class="tab-btn" data-co-auth="login">Já tenho API Key</button>
+                </div>
+
+                <form id="co-inline-register">
+                    <div class="form-group">
+                        <label class="form-label">Nome completo</label>
+                        <input class="form-input" id="co-reg-name" required placeholder="Seu nome">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">E-mail</label>
+                            <input class="form-input" id="co-reg-email" type="email" required placeholder="voce@empresa.com">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">WhatsApp</label>
+                            <input class="form-input" id="co-reg-whatsapp" required placeholder="(11) 99999-9999">
+                        </div>
+                    </div>
+                    <div id="co-reg-err" class="text-danger mb-2 hidden" style="font-size:0.83rem;"></div>
+                    <button type="submit" class="btn btn-primary btn-block" id="co-reg-btn">Continuar para Pagamento →</button>
+                </form>
+
+                <form id="co-inline-login" class="hidden">
+                    <div class="form-group">
+                        <label class="form-label">Sua API Key</label>
+                        <input class="form-input mono" id="co-login-key" required placeholder="sk_...">
+                    </div>
+                    <div id="co-login-err" class="text-danger mb-2 hidden" style="font-size:0.83rem;"></div>
+                    <button type="submit" class="btn btn-primary btn-block" id="co-login-btn">Entrar e Continuar →</button>
+                </form>
+            </div>
+
+            <!-- STEP 2: Payment Methods -->
+            <div id="co-step-pay" class="hidden">
+                <div class="pay-methods">
+                    <button type="button" class="pay-method-btn active" data-method="pix">⚡ Pix (Instantâneo)</button>
+                    <button type="button" class="pay-method-btn" data-method="card">💳 Cartão de Crédito</button>
+                    <button type="button" class="pay-method-btn" data-method="boleto">📄 Boleto Bancário</button>
+                </div>
+
+                <div id="co-pay-error" class="banner banner-danger hidden" style="padding:12px 14px;margin-bottom:14px;">
+                    <div class="banner-content"><p id="co-pay-error-text" style="color:#fca5a5;"></p></div>
+                </div>
+
+                <!-- PIX PANEL -->
+                <div id="panel-pix">
+                    <div id="pix-form-wrap">
+                        <p class="text-secondary mb-2" style="font-size:0.86rem;">
+                            Aprovação imediata! Gere o QR Code Pix (válido por <strong>30 minutos</strong>) e seu plano será ativado automaticamente assim que o pagamento for confirmado.
+                        </p>
+                        <div class="form-group">
+                            <label class="form-label">CPF ou CNPJ do pagador *</label>
+                            <input class="form-input" id="pix-doc" required placeholder="000.000.000-00">
+                            <div class="form-hint">Obrigatório pelo Mercado Pago para emissão do QR Code Pix.</div>
+                        </div>
+                        <button type="button" class="btn btn-primary btn-block btn-lg" id="btn-gen-pix">Gerar QR Code Pix</button>
+                    </div>
+                    <div id="pix-result-wrap" class="pix-box hidden">
+                        <div class="flex items-center justify-between" style="max-width:320px;margin:0 auto 8px;">
+                            <span class="badge badge-success" id="pix-badge-state">QR Code ativo</span>
+                            <span class="mono" style="font-size:0.86rem;color:var(--warning);font-weight:700;" id="pix-countdown">Expira em 30:00</span>
+                        </div>
+                        <img id="pix-qr-img" class="pix-qr" alt="QR Code Pix">
+                        <div class="form-group mt-2" style="text-align:left;">
+                            <label class="form-label">Pix Copia e Cola</label>
+                            <div class="flex gap-2">
+                                <input class="form-input mono" id="pix-code-input" readonly style="font-size:0.78rem;">
+                                <button type="button" class="btn btn-secondary" id="btn-copy-pix">Copiar</button>
+                            </div>
+                        </div>
+                        <div class="pix-poll-status" id="pix-poll-status">
+                            <span class="spinner"></span> Aguardando confirmação automática do pagamento...
+                        </div>
+                        <div class="flex gap-2 mt-2" style="justify-content:center;flex-wrap:wrap;">
+                            <button type="button" class="btn btn-secondary btn-sm" id="btn-check-pix-now">↻ Já paguei, verificar agora</button>
+                            <a id="pix-ticket-link" href="#" target="_blank" class="btn btn-ghost btn-sm hidden">Abrir no Mercado Pago ↗</a>
+                        </div>
+                        <div id="pix-expired-wrap" class="hidden mt-2">
+                            <p class="text-danger mb-2" style="font-size:0.86rem;font-weight:600;">Este QR Code Pix expirou.</p>
+                            <button type="button" class="btn btn-primary btn-block" id="btn-regen-pix">Gerar Novo QR Code Pix</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CREDIT CARD PANEL (Fixed real <form> + #docType + styled MP iframes) -->
+                <form id="form-checkout" class="hidden">
+                    <div class="form-group">
+                        <label class="form-label">Número do Cartão</label>
+                        <div id="cardNumber" class="mp-iframe-field"></div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Validade (MM/AA)</label>
+                            <div id="expirationDate" class="mp-iframe-field"></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">CVV</label>
+                            <div id="securityCode" class="mp-iframe-field"></div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Nome impresso no cartão</label>
+                        <input class="form-input" id="cardholderName" type="text" required placeholder="Como está no cartão">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Tipo de Documento</label>
+                            <select class="form-select" id="docType"></select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Número do Documento</label>
+                            <input class="form-input" id="docNumber" type="text" required placeholder="Somente números">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Banco Emissor</label>
+                            <select class="form-select" id="issuer"></select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Parcelas</label>
+                            <select class="form-select" id="installments"></select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">E-mail do pagador</label>
+                        <input class="form-input" id="cardholderEmail" type="email" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-pay-card">Pagar com Cartão</button>
+                </form>
+
+                <!-- BOLETO PANEL (with Masks + ViaCEP + Pre-fill) -->
+                <form id="panel-boleto" class="hidden">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">CPF ou CNPJ</label>
+                            <input class="form-input" id="bol-doc" required placeholder="000.000.000-00">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">CEP <span class="text-muted" id="cep-status" style="font-weight:400;"></span></label>
+                            <input class="form-input" id="bol-cep" required placeholder="00000-000">
+                        </div>
+                    </div>
+                    <div class="form-row-3">
+                        <div class="form-group">
+                            <label class="form-label">Rua / Logradouro</label>
+                            <input class="form-input" id="bol-street" required placeholder="Av. Paulista">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Número</label>
+                            <input class="form-input" id="bol-number" required placeholder="1000">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">UF</label>
+                            <input class="form-input" id="bol-uf" required maxlength="2" placeholder="SP">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Bairro</label>
+                            <input class="form-input" id="bol-neighborhood" required placeholder="Bela Vista">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Cidade</label>
+                            <input class="form-input" id="bol-city" required placeholder="São Paulo">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-gen-boleto">Gerar Boleto Bancário</button>
+
+                    <div id="boleto-result" class="pix-box hidden mt-2">
+                        <span class="badge badge-success mb-1">Boleto gerado com sucesso</span>
+                        <p class="text-secondary mt-1 mb-2" style="font-size:0.85rem;">Compensação em 1 a 2 dias úteis. Assim que compensar, seu plano será ativado automaticamente.</p>
+                        <div id="bol-barcode-wrap" class="form-group hidden" style="text-align:left;">
+                            <label class="form-label">Linha Digitável</label>
+                            <div class="flex gap-2">
+                                <input class="form-input mono" id="bol-barcode-input" readonly style="font-size:0.78rem;">
+                                <button type="button" class="btn btn-secondary" id="btn-copy-barcode">Copiar</button>
+                            </div>
+                        </div>
+                        <a id="bol-pdf-link" href="#" target="_blank" class="btn btn-primary btn-block">Abrir / Imprimir Boleto</a>
+                    </div>
+                </form>
+
+                <!-- SUCCESS SCREEN -->
+                <div id="co-success-screen" class="pix-box hidden">
+                    <div style="font-size:2.4rem;margin-bottom:8px;">🎉</div>
+                    <h3 style="font-size:1.25rem;font-weight:800;color:var(--accent);">Pagamento Aprovado!</h3>
+                    <p class="text-secondary mt-1 mb-3" style="font-size:0.9rem;">Sua assinatura foi ativada imediatamente. Você já pode aproveitar sua nova cota de armazenamento.</p>
+                    <a href="/dashboard" class="btn btn-primary btn-lg">Ir para Meu Painel →</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="snap-footer"></div>
+
+    <script src="/legal-modal.js"></script>
+    <script src="/assets/app.js"></script>
+    <script src="/assets/components.js"></script>
+    <script>
+        let plans = [];
+        let billingCycle = 'monthly';
+        let selectedPlan = null;
+        let activePayMethod = 'pix';
+        let mpInstance = null;
+        let cardFormInstance = null;
+        let pixPollTimer = null;
+        let pixCountdownTimer = null;
+        let currentPixPaymentId = null;
+
+        async function loadPlans() {
+            const res = await SnapID.apiFetch('/api/plans', { apiKey: '' });
+            if (res.ok && res.data.success) {
+                plans = res.data.data || [];
+                renderPlans();
+            } else {
+                document.getElementById('plans-grid').innerHTML = '<div class="card text-danger">Falha ao carregar planos.</div>';
+            }
+        }
+
+        function renderPlans() {
+            const grid = document.getElementById('plans-grid');
+            const acc = SnapID.state.account;
+            const currentState = acc?.account_state;
+            const activePlanId = (currentState && currentState.state === 'active' && !currentState.is_trial) ? currentState.plan_id : null;
+            const activeCycle = currentState?.billing_cycle;
+
+            if (!plans.length) {
+                grid.innerHTML = '<div class="card text-secondary">Nenhum plano pago disponível.</div>';
+                return;
+            }
+
+            grid.innerHTML = plans.map(p => {
+                const price = billingCycle === 'annual' ? p.annual_price : p.monthly_price;
+                const monthlyEquiv = billingCycle === 'annual' ? (p.annual_price / 12) : null;
+                const isCurrent = activePlanId === p.id && activeCycle === billingCycle;
+                const recBadge = p.is_recommended ? '<span class="badge badge-success">Mais popular</span>' : '';
+                const curBadge = isCurrent ? '<span class="badge badge-cyan">Seu plano atual</span>' : '';
+
+                return `
+                    <div class="plan-card ${p.is_recommended ? 'recommended' : ''} ${isCurrent ? 'current-plan' : ''}">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span style="font-weight:700;font-size:1.05rem;">${SnapID.escapeHtml(p.name)}</span>
+                            <div class="flex gap-2">${curBadge}${recBadge}</div>
+                        </div>
+                        <div class="plan-storage">${SnapID.escapeHtml(p.storage_limit_formatted)}</div>
+                        <div class="plan-price">
+                            ${SnapID.formatBRL(price)}
+                            <small>/${billingCycle === 'annual' ? 'ano' : 'mês'}</small>
+                        </div>
+                        <div class="plan-equiv">
+                            ${monthlyEquiv ? `Equivale a ${SnapID.formatBRL(monthlyEquiv)}/mês · Economize 2 meses` : 'Cobrança mensal avulsa'}
+                        </div>
+                        <ul class="plan-features">
+                            <li>${SnapID.escapeHtml(p.storage_limit_formatted)} em Google Cloud Storage</li>
+                            <li>Arquivos individuais de até 10 GB</li>
+                            <li>API REST completa + Álbuns + Slugs</li>
+                            <li>URLs públicas, protegidas e assinadas</li>
+                            <li>Backup completo em .ZIP a qualquer hora</li>
+                        </ul>
+                        <button class="btn ${p.is_recommended ? 'btn-primary' : 'btn-secondary'} btn-block"
+                                onclick="openCheckout(${p.id})"
+                                ${isCurrent ? 'disabled' : ''}>
+                            ${isCurrent ? 'Plano Ativo' : (activePlanId ? 'Migrar para este Plano' : 'Assinar Agora')}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Billing cycle toggle
+        document.querySelectorAll('.billing-opt').forEach(btn => {
+            btn.onclick = () => {
+                billingCycle = btn.dataset.cycle;
+                document.querySelectorAll('.billing-opt').forEach(b => b.classList.toggle('active', b === btn));
+                renderPlans();
+            };
+        });
+
+        // Trial CTA
+        document.getElementById('trial-cta-btn').onclick = async () => {
+            const acc = SnapID.state.account;
+            if (!acc) {
+                SnapID.openAuthModal('register', () => { window.location.href = '/dashboard'; });
+                return;
+            }
+            if (acc.can_activate_trial) {
+                const res = await SnapID.apiFetch('/api/trial/activate', { method: 'POST' });
+                if (res.ok && res.data.success) {
+                    SnapID.toast('Teste grátis de 30 dias (2 GB) ativado!', 'success');
+                    await SnapID.refreshAccount();
+                    window.location.href = '/dashboard';
+                } else {
+                    SnapID.toast(res.data?.error || 'Não foi possível ativar o trial.', 'error');
+                }
+                return;
+            }
+            window.location.href = '/dashboard';
+        };
+
+        // ---- Checkout Modal Flow ----
+        function stopPixPolling() {
+            if (pixPollTimer) {
+                clearInterval(pixPollTimer);
+                pixPollTimer = null;
+            }
+            if (pixCountdownTimer) {
+                clearInterval(pixCountdownTimer);
+                pixCountdownTimer = null;
+            }
+        }
+
+        function unmountCardForm() {
+            if (cardFormInstance && typeof cardFormInstance.unmount === 'function') {
+                try { cardFormInstance.unmount(); } catch { /* ignore */ }
+            }
+            cardFormInstance = null;
+        }
+
+        function showCheckoutError(msg) {
+            const box = document.getElementById('co-pay-error');
+            if (!msg) {
+                box.classList.add('hidden');
+                return;
+            }
+            document.getElementById('co-pay-error-text').textContent = msg;
+            box.classList.remove('hidden');
+        }
+
+        window.openCheckout = function (planId) {
+            selectedPlan = plans.find(p => p.id === planId);
+            if (!selectedPlan) return;
+
+            stopPixPolling();
+            unmountCardForm();
+            showCheckoutError('');
+
+            const price = billingCycle === 'annual' ? selectedPlan.annual_price : selectedPlan.monthly_price;
+            document.getElementById('co-plan-name').textContent = `Plano ${selectedPlan.name}`;
+            document.getElementById('co-plan-meta').textContent = `${selectedPlan.storage_limit_formatted} · ${billingCycle === 'annual' ? 'Anual (365 dias)' : 'Mensal (30 dias)'}`;
+            document.getElementById('co-plan-price').textContent = SnapID.formatBRL(price);
+
+            // Reset sub-views
+            document.getElementById('pix-form-wrap').classList.remove('hidden');
+            document.getElementById('pix-result-wrap').classList.add('hidden');
+            document.getElementById('boleto-result').classList.add('hidden');
+            document.getElementById('co-success-screen').classList.add('hidden');
+
+            if (SnapID.state.account) {
+                showPaymentStep();
+            } else {
+                document.getElementById('co-step-auth').classList.remove('hidden');
+                document.getElementById('co-step-pay').classList.add('hidden');
+            }
+
+            document.getElementById('checkout-modal').classList.add('open');
+        };
+
+        function prefillClientBilling() {
+            const acc = SnapID.state.account;
+            if (!acc) return;
+            const b = acc.billing || {};
+            if (b.document_number) {
+                document.getElementById('pix-doc').value = SnapID.maskCpfCnpj(b.document_number);
+                document.getElementById('bol-doc').value = SnapID.maskCpfCnpj(b.document_number);
+                document.getElementById('docNumber').value = b.document_number.replace(/\D/g, '');
+            }
+            if (acc.email) document.getElementById('cardholderEmail').value = acc.email;
+            if (acc.name) document.getElementById('cardholderName').value = acc.name;
+            if (b.zip_code) document.getElementById('bol-cep').value = SnapID.maskCep(b.zip_code);
+            if (b.street_name) document.getElementById('bol-street').value = b.street_name;
+            if (b.street_number) document.getElementById('bol-number').value = b.street_number;
+            if (b.neighborhood) document.getElementById('bol-neighborhood').value = b.neighborhood;
+            if (b.city) document.getElementById('bol-city').value = b.city;
+            if (b.federal_unit) document.getElementById('bol-uf').value = b.federal_unit;
+        }
+
+        function showPaymentStep() {
+            document.getElementById('co-step-auth').classList.add('hidden');
+            document.getElementById('co-step-pay').classList.remove('hidden');
+            prefillClientBilling();
+            selectPayMethod('pix');
+        }
+
+        function selectPayMethod(method) {
+            activePayMethod = method;
+            showCheckoutError('');
+            document.querySelectorAll('.pay-method-btn').forEach(b => b.classList.toggle('active', b.dataset.method === method));
+            document.getElementById('panel-pix').classList.toggle('hidden', method !== 'pix');
+            document.getElementById('form-checkout').classList.toggle('hidden', method !== 'card');
+            document.getElementById('panel-boleto').classList.toggle('hidden', method !== 'boleto');
+            document.getElementById('co-success-screen').classList.add('hidden');
+
+            if (method === 'card') {
+                initMercadoPagoCardForm();
+            }
+        }
+
+        document.querySelectorAll('.pay-method-btn').forEach(btn => {
+            btn.onclick = () => selectPayMethod(btn.dataset.method);
+        });
+
+        document.getElementById('checkout-close').onclick = () => {
+            stopPixPolling();
+            unmountCardForm();
+            document.getElementById('checkout-modal').classList.remove('open');
+        };
+
+        // Inline Auth Tabs inside Checkout
+        document.querySelectorAll('[data-co-auth]').forEach(btn => {
+            btn.onclick = () => {
+                const mode = btn.dataset.coAuth;
+                document.querySelectorAll('[data-co-auth]').forEach(b => b.classList.toggle('active', b === btn));
+                document.getElementById('co-inline-register').classList.toggle('hidden', mode !== 'register');
+                document.getElementById('co-inline-login').classList.toggle('hidden', mode !== 'login');
+            };
+        });
+
+        document.getElementById('co-reg-whatsapp').addEventListener('input', (e) => {
+            e.target.value = SnapID.maskPhone(e.target.value);
+        });
+
+        document.getElementById('co-inline-register').onsubmit = async (e) => {
+            e.preventDefault();
+            const err = document.getElementById('co-reg-err');
+            const btn = document.getElementById('co-reg-btn');
+            err.classList.add('hidden');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> Criando conta...';
+            try {
+                const res = await SnapID.apiFetch('/api/register', {
+                    method: 'POST',
+                    apiKey: '',
+                    body: JSON.stringify({
+                        name: document.getElementById('co-reg-name').value.trim(),
+                        email: document.getElementById('co-reg-email').value.trim(),
+                        whatsapp: document.getElementById('co-reg-whatsapp').value.trim(),
+                    }),
+                });
+                if (!res.ok || !res.data.success) {
+                    err.textContent = res.data?.error || 'Erro ao cadastrar.';
+                    err.classList.remove('hidden');
+                    return;
+                }
+                SnapID.setApiKey(res.data.data.api_key);
+                await SnapID.refreshAccount();
+                SnapID.toast('Conta criada! Agora conclua seu pagamento.', 'success');
+                showPaymentStep();
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Continuar para Pagamento →';
+            }
+        };
+
+        document.getElementById('co-inline-login').onsubmit = async (e) => {
+            e.preventDefault();
+            const err = document.getElementById('co-login-err');
+            const btn = document.getElementById('co-login-btn');
+            const key = document.getElementById('co-login-key').value.trim();
+            err.classList.add('hidden');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> Validando...';
+            try {
+                const res = await SnapID.apiFetch('/api/account/me', { apiKey: key });
+                if (!res.ok || !res.data.success) {
+                    err.textContent = res.data?.error || 'API Key inválida.';
+                    err.classList.remove('hidden');
+                    return;
+                }
+                SnapID.setApiKey(key);
+                await SnapID.refreshAccount();
+                showPaymentStep();
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Entrar e Continuar →';
+            }
+        };
+
+        // Masks & ViaCEP
+        ['pix-doc', 'bol-doc'].forEach(id => {
+            document.getElementById(id).addEventListener('input', (e) => {
+                e.target.value = SnapID.maskCpfCnpj(e.target.value);
+            });
+        });
+
+        const cepInput = document.getElementById('bol-cep');
+        cepInput.addEventListener('input', async (e) => {
+            e.target.value = SnapID.maskCep(e.target.value);
+            const digits = e.target.value.replace(/\D/g, '');
+            if (digits.length === 8) {
+                const st = document.getElementById('cep-status');
+                st.textContent = '(buscando...)';
+                const addr = await SnapID.lookupViaCEP(digits);
+                if (addr) {
+                    document.getElementById('bol-street').value = addr.street_name;
+                    document.getElementById('bol-neighborhood').value = addr.neighborhood;
+                    document.getElementById('bol-city').value = addr.city;
+                    document.getElementById('bol-uf').value = addr.federal_unit;
+                    st.textContent = '✓ preenchido';
+                    document.getElementById('bol-number').focus();
+                } else {
+                    st.textContent = '(não encontrado)';
+                }
+            }
+        });
+
+        // ---- PIX Payment + 30min Countdown + Real-Time Polling ----
+        async function generatePixPayment() {
+            showCheckoutError('');
+            const docRaw = document.getElementById('pix-doc').value;
+            const docClean = docRaw.replace(/\D/g, '');
+            if (!SnapID.isValidCpfCnpj(docClean)) {
+                showCheckoutError('Informe um CPF (11 dígitos) ou CNPJ (14 dígitos) válido para gerar o Pix.');
+                document.getElementById('pix-doc').focus();
+                return;
+            }
+
+            const btn = document.getElementById('btn-gen-pix');
+            const regenBtn = document.getElementById('btn-regen-pix');
+            btn.disabled = true;
+            regenBtn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> Gerando Pix...';
+
+            try {
+                const res = await SnapID.apiFetch('/api/payments/create', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        plan_id: selectedPlan.id,
+                        billing_cycle: billingCycle,
+                        payment_method_id: 'pix',
+                        document_number: docClean,
+                        payer_email: SnapID.state.account?.email,
+                    }),
+                });
+                if (!res.ok || !res.data.success) {
+                    showCheckoutError(res.data?.error || 'Não foi possível gerar o Pix.');
+                    return;
+                }
+                const pay = res.data.data.payment;
+                currentPixPaymentId = pay.payment_id;
+
+                document.getElementById('pix-form-wrap').classList.add('hidden');
+                document.getElementById('pix-result-wrap').classList.remove('hidden');
+                document.getElementById('pix-expired-wrap').classList.add('hidden');
+                document.getElementById('pix-poll-status').classList.remove('hidden');
+                document.getElementById('btn-check-pix-now').classList.remove('hidden');
+                document.getElementById('pix-badge-state').className = 'badge badge-success';
+                document.getElementById('pix-badge-state').textContent = 'QR Code ativo';
+
+                if (pay.pix_qr_code_base64) {
+                    document.getElementById('pix-qr-img').src = `data:image/png;base64,${pay.pix_qr_code_base64}`;
+                }
+                document.getElementById('pix-code-input').value = pay.pix_qr_code || '';
+
+                const ticketLink = document.getElementById('pix-ticket-link');
+                if (pay.pix_ticket_url) {
+                    ticketLink.href = pay.pix_ticket_url;
+                    ticketLink.classList.remove('hidden');
+                } else {
+                    ticketLink.classList.add('hidden');
+                }
+
+                const expiresAtMs = pay.date_of_expiration
+                    ? new Date(pay.date_of_expiration).getTime()
+                    : (Date.now() + 30 * 60 * 1000);
+
+                startPixCountdown(expiresAtMs);
+                startPixPolling(pay.payment_id);
+            } catch (err) {
+                showCheckoutError('Erro de conexão ao gerar Pix.');
+            } finally {
+                btn.disabled = false;
+                regenBtn.disabled = false;
+                btn.textContent = 'Gerar QR Code Pix';
+            }
+        }
+
+        document.getElementById('btn-gen-pix').onclick = generatePixPayment;
+        document.getElementById('btn-regen-pix').onclick = generatePixPayment;
+
+        document.getElementById('btn-copy-pix').onclick = () => {
+            SnapID.copyText(document.getElementById('pix-code-input').value, 'Código Pix copiado!');
+        };
+
+        async function checkPixStatusOnce(showToastIfPending = false) {
+            if (!currentPixPaymentId) return;
+            try {
+                const res = await SnapID.apiFetch(`/api/payments/${encodeURIComponent(currentPixPaymentId)}/status`);
+                if (res.ok && res.data.success) {
+                    const st = res.data.data.status;
+                    if (st === 'approved') {
+                        stopPixPolling();
+                        await SnapID.refreshAccount();
+                        showPaymentSuccess();
+                    } else if (['rejected', 'cancelled'].includes(st)) {
+                        markPixExpired('O pagamento Pix foi cancelado ou expirou.');
+                    } else if (showToastIfPending) {
+                        SnapID.toast('Pagamento ainda não confirmado pelo banco. Aguarde alguns segundos.', 'info');
+                    }
+                }
+            } catch { /* retry next tick */ }
+        }
+
+        document.getElementById('btn-check-pix-now').onclick = () => checkPixStatusOnce(true);
+
+        function markPixExpired(msg) {
+            stopPixPolling();
+            document.getElementById('pix-badge-state').className = 'badge badge-danger';
+            document.getElementById('pix-badge-state').textContent = 'Expirado';
+            document.getElementById('pix-countdown').textContent = '00:00';
+            document.getElementById('pix-poll-status').classList.add('hidden');
+            document.getElementById('btn-check-pix-now').classList.add('hidden');
+            document.getElementById('pix-expired-wrap').classList.remove('hidden');
+            if (msg) document.querySelector('#pix-expired-wrap p').textContent = msg;
+        }
+
+        function startPixCountdown(expiresAtMs) {
+            if (pixCountdownTimer) clearInterval(pixCountdownTimer);
+            const el = document.getElementById('pix-countdown');
+            const tick = () => {
+                const diffSec = Math.max(0, Math.floor((expiresAtMs - Date.now()) / 1000));
+                const mins = String(Math.floor(diffSec / 60)).padStart(2, '0');
+                const secs = String(diffSec % 60).padStart(2, '0');
+                el.textContent = `Expira em ${mins}:${secs}`;
+                if (diffSec <= 0) {
+                    markPixExpired('Este QR Code Pix expirou após 30 minutos.');
+                }
+            };
+            tick();
+            pixCountdownTimer = setInterval(tick, 1000);
+        }
+
+        function startPixPolling(mpPaymentId) {
+            if (pixPollTimer) clearInterval(pixPollTimer);
+            if (!mpPaymentId) return;
+            pixPollTimer = setInterval(() => checkPixStatusOnce(false), 3000);
+        }
+
+        // ---- Credit Card (Fixed Mercado Pago cardForm) ----
+        async function initMercadoPagoCardForm() {
+            if (!selectedPlan) return;
+            unmountCardForm();
+
+            if (!mpInstance) {
+                const keyRes = await SnapID.apiFetch('/api/payments/public-key', { apiKey: '' });
+                if (!keyRes.ok || !keyRes.data.public_key) {
+                    showCheckoutError('Chave pública do Mercado Pago não configurada.');
+                    return;
+                }
+                mpInstance = new MercadoPago(keyRes.data.public_key, { locale: 'pt-BR' });
+            }
+
+            const amount = String(billingCycle === 'annual' ? selectedPlan.annual_price : selectedPlan.monthly_price);
+            const fieldStyle = {
+                style: {
+                    color: '#f4f4f5',
+                    fontSize: '14px',
+                    placeholderColor: '#71717a',
+                },
+            };
+
+            cardFormInstance = mpInstance.cardForm({
+                amount,
+                iframe: true,
+                form: {
+                    id: 'form-checkout',
+                    cardNumber: { id: 'cardNumber', placeholder: '0000 0000 0000 0000', ...fieldStyle },
+                    expirationDate: { id: 'expirationDate', placeholder: 'MM/AA', ...fieldStyle },
+                    securityCode: { id: 'securityCode', placeholder: 'CVV', ...fieldStyle },
+                    cardholderName: { id: 'cardholderName', placeholder: 'Nome no cartão' },
+                    issuer: { id: 'issuer', placeholder: 'Banco emissor' },
+                    installments: { id: 'installments', placeholder: 'Parcelas' },
+                    identificationType: { id: 'docType' },
+                    identificationNumber: { id: 'docNumber', placeholder: 'CPF/CNPJ' },
+                    cardholderEmail: { id: 'cardholderEmail', placeholder: 'E-mail' },
+                },
+                callbacks: {
+                    onFormMounted: (error) => {
+                        if (error) {
+                            console.error('MP cardForm mount error:', error);
+                            showCheckoutError('Não foi possível carregar os campos seguros do cartão. Tente recarregar ou pagar via Pix.');
+                        }
+                    },
+                    onSubmit: async (event) => {
+                        event.preventDefault();
+                        showCheckoutError('');
+                        const btn = document.getElementById('btn-pay-card');
+                        btn.disabled = true;
+                        btn.innerHTML = '<span class="spinner"></span> Processando pagamento...';
+
+                        try {
+                            const formData = cardFormInstance.getCardFormData();
+                            if (!formData.token) {
+                                showCheckoutError('Verifique os dados do cartão (número, validade e CVV) e tente novamente.');
+                                return;
+                            }
+                            const res = await SnapID.apiFetch('/api/payments/create', {
+                                method: 'POST',
+                                body: JSON.stringify({
+                                    plan_id: selectedPlan.id,
+                                    billing_cycle: billingCycle,
+                                    payment_method_id: formData.paymentMethodId,
+                                    token: formData.token,
+                                    installments: Number(formData.installments) || 1,
+                                    issuer_id: formData.issuerId || undefined,
+                                    payer_email: formData.cardholderEmail,
+                                    document_number: formData.identificationNumber,
+                                }),
+                            });
+                            if (!res.ok || !res.data.success) {
+                                showCheckoutError(res.data?.error || 'Falha ao processar o cartão.');
+                                return;
+                            }
+                            const pay = res.data.data.payment;
+                            if (pay.status === 'approved') {
+                                await SnapID.refreshAccount();
+                                showPaymentSuccess();
+                            } else if (pay.status === 'rejected') {
+                                showCheckoutError(pay.friendly_message || res.data.message || 'Pagamento recusado.');
+                            } else {
+                                SnapID.toast('Pagamento em análise! Acompanhe no Painel.', 'info', 5000);
+                                setTimeout(() => { window.location.href = '/dashboard'; }, 1500);
+                            }
+                        } catch (err) {
+                            showCheckoutError('Erro de comunicação ao cobrar cartão.');
+                        } finally {
+                            btn.disabled = false;
+                            btn.textContent = 'Pagar com Cartão';
+                        }
+                    },
+                },
+            });
+        }
+
+        // ---- Boleto Payment ----
+        document.getElementById('panel-boleto').onsubmit = async (e) => {
+            e.preventDefault();
+            showCheckoutError('');
+            const btn = document.getElementById('btn-gen-boleto');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> Gerando boleto...';
+
+            try {
+                const res = await SnapID.apiFetch('/api/payments/create', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        plan_id: selectedPlan.id,
+                        billing_cycle: billingCycle,
+                        payment_method_id: 'bolbradesco',
+                        document_number: document.getElementById('bol-doc').value.replace(/\D/g, ''),
+                        zip_code: document.getElementById('bol-cep').value.replace(/\D/g, ''),
+                        street_name: document.getElementById('bol-street').value.trim(),
+                        street_number: document.getElementById('bol-number').value.trim(),
+                        neighborhood: document.getElementById('bol-neighborhood').value.trim(),
+                        city: document.getElementById('bol-city').value.trim(),
+                        federal_unit: document.getElementById('bol-uf').value.trim().toUpperCase(),
+                    }),
+                });
+                if (!res.ok || !res.data.success) {
+                    showCheckoutError(res.data?.error || 'Não foi possível gerar o boleto.');
+                    return;
+                }
+                const pay = res.data.data.payment;
+                document.getElementById('boleto-result').classList.remove('hidden');
+                if (pay.boleto_url) {
+                    document.getElementById('bol-pdf-link').href = pay.boleto_url;
+                }
+                if (pay.boleto_barcode) {
+                    document.getElementById('bol-barcode-wrap').classList.remove('hidden');
+                    document.getElementById('bol-barcode-input').value = pay.boleto_barcode;
+                }
+                SnapID.toast('Boleto gerado com sucesso!', 'success');
+            } catch {
+                showCheckoutError('Erro ao gerar boleto.');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Gerar Boleto Bancário';
+            }
+        };
+
+        document.getElementById('btn-copy-barcode').onclick = () => {
+            SnapID.copyText(document.getElementById('bol-barcode-input').value, 'Linha digitável copiada!');
+        };
+
+        function showPaymentSuccess() {
+            document.getElementById('panel-pix').classList.add('hidden');
+            document.getElementById('form-checkout').classList.add('hidden');
+            document.getElementById('panel-boleto').classList.add('hidden');
+            document.getElementById('co-success-screen').classList.remove('hidden');
+            SnapID.toast('Plano ativado com sucesso!', 'success', 5000);
+            renderPlans();
+        }
+
+        SnapID.onAuthChange(() => {
+            const acc = SnapID.state.account;
+            const trialBtn = document.getElementById('trial-cta-btn');
+            if (acc) {
+                if (acc.can_activate_trial) {
+                    trialBtn.textContent = 'Ativar 30 Dias Grátis Agora';
+                } else if (acc.account_state?.state === 'trial') {
+                    trialBtn.textContent = `Trial Ativo (${acc.account_state.days_remaining}d) · Ir ao Painel`;
+                } else {
+                    trialBtn.textContent = 'Acessar Meu Painel';
+                }
+            }
+            renderPlans();
+        });
+
+        SnapID.renderNavbar('pricing');
+        SnapID.renderFooter();
+        loadPlans();
+        SnapID.refreshAccount();
+    </script>
+</body>
+</html>

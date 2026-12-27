@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel — SnapID</title>
+    <link rel="stylesheet" href="/assets/theme.css">
+    <link rel="stylesheet" href="/legal-modal.css">
+    <style>
+        .dash-wrap {
+            padding: 32px 0 60px;
+        }
+        .dash-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 24px;
+        }
+        .dash-header h1 {
+            font-size: 1.65rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .stat-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 18px 20px;
+        }
+        .stat-label {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            font-weight: 600;
+        }
+        .stat-value {
+            font-size: 1.45rem;
+            font-weight: 800;
+            margin-top: 6px;
+            font-family: var(--font-mono);
+        }
+        .stat-sub {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+        .dropzone {
+            border: 2px dashed var(--border-strong);
+            border-radius: var(--radius-lg);
+            padding: 32px 20px;
+            text-align: center;
+            background: var(--bg-canvas);
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+        .dropzone:hover, .dropzone.dragover {
+            border-color: var(--accent);
+            background: var(--accent-soft);
+        }
+        .dropzone.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+        .upload-queue {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 14px;
+        }
+        .upload-item {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            font-size: 0.84rem;
+        }
+        .filters-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+        .filters-bar .form-input,
+        .filters-bar .form-select {
+            width: auto;
+            min-width: 160px;
+        }
+        .file-thumb {
+            width: 38px;
+            height: 38px;
+            border-radius: 6px;
+            object-fit: cover;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+        .checklist {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .check-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 14px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            font-size: 0.88rem;
+        }
+        .check-row.done {
+            border-color: var(--accent-border);
+        }
+        .albums-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 16px;
+        }
+        .danger-zone {
+            border: 1px solid var(--danger-border);
+            background: rgba(239, 68, 68, 0.06);
+            border-radius: var(--radius-lg);
+            padding: 22px;
+        }
+        .paywall-box {
+            max-width: 640px;
+            margin: 40px auto;
+            text-align: center;
+            padding: 36px 28px;
+            border: 1px solid var(--danger-border);
+            background: var(--bg-surface);
+            border-radius: var(--radius-xl);
+        }
+        .key-display {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--bg-canvas);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-md);
+            padding: 10px 14px;
+        }
+        .key-display code {
+            flex: 1;
+            font-size: 0.9rem;
+            color: var(--accent);
+            word-break: break-all;
+        }
+        .chat-thread {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-height: 440px;
+            overflow-y: auto;
+            padding: 16px;
+            background: var(--bg-canvas);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            margin-bottom: 16px;
+        }
+        .chat-bubble {
+            max-width: 80%;
+            padding: 12px 15px;
+            border-radius: var(--radius-md);
+            font-size: 0.88rem;
+            line-height: 1.55;
+        }
+        .chat-bubble.from-admin {
+            align-self: flex-start;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-strong);
+        }
+        .chat-bubble.from-client {
+            align-self: flex-end;
+            background: var(--accent-soft);
+            border: 1px solid var(--accent-border);
+        }
+        .chat-meta {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.74rem;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+        @media (max-width: 900px) {
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 560px) {
+            .stats-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div id="snap-navbar"></div>
+
+    <main class="container dash-wrap">
+        <!-- Guest View -->
+        <section id="dash-guest" class="hidden">
+            <div class="card text-center" style="max-width:540px;margin:48px auto;padding:40px 28px;">
+                <span class="badge badge-success mb-2">30 dias grátis · 2 GB · Sem cartão</span>
+                <h1 style="font-size:1.65rem;font-weight:800;margin:8px 0;">Acesse seu Painel SnapID</h1>
+                <p class="text-secondary mb-3">Entre com sua API Key para gerenciar arquivos, álbuns e assinaturas, ou crie sua conta grátis agora mesmo.</p>
+                <div class="flex gap-2" style="justify-content:center;flex-wrap:wrap;">
+                    <button class="btn btn-primary btn-lg" onclick="SnapID.openAuthModal('register')">Criar Conta Grátis (30 dias)</button>
+                    <button class="btn btn-secondary btn-lg" onclick="SnapID.openAuthModal('login')">Entrar com API Key</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Authenticated App View -->
+        <section id="dash-app" class="hidden">
+            <div class="dash-header">
+                <div>
+                    <h1 id="dash-greeting">Meu Painel</h1>
+                    <p class="text-secondary" style="font-size:0.88rem;" id="dash-email-sub"></p>
+                </div>
+                <div class="flex gap-2" style="flex-wrap:wrap;">
+                    <button class="btn btn-secondary btn-sm" id="btn-top-zip">📦 Baixar Tudo (.ZIP)</button>
+                    <a href="/pricing" class="btn btn-primary btn-sm" id="btn-top-upgrade">⚡ Ver Planos / Upgrade</a>
+                </div>
+            </div>
+
+            <!-- Dynamic Lifecycle Banner -->
+            <div id="lifecycle-banner"></div>
+
+            <!-- Paywall Full Block Screen (shown when state === 'paywall_locked') -->
+            <div id="paywall-screen" class="paywall-box hidden">
+                <span class="badge badge-danger mb-2">Conta bloqueada (Paywall)</span>
+                <h2 style="font-size:1.5rem;font-weight:800;margin:10px 0;">Seu período de teste e modo somente leitura encerraram</h2>
+                <p class="text-secondary mb-3" id="paywall-desc">
+                    Seus arquivos continuam retidos temporariamente em segurança. Contrate qualquer plano para desbloquear imediatamente todos os seus arquivos e links públicos, ou exclua sua conta permanentemente.
+                </p>
+                <div class="flex gap-2" style="justify-content:center;flex-wrap:wrap;">
+                    <a href="/pricing" class="btn btn-primary btn-lg">Contratar Plano e Reativar</a>
+                    <button class="btn btn-danger-outline btn-lg" onclick="SnapID.openDeleteAccountModal()">Excluir Minha Conta</button>
+                </div>
+            </div>
+
+            <!-- Main Tabs (hidden when paywall_locked) -->
+            <div id="dash-main-content">
+                <div class="tabs" id="dash-tabs">
+                    <button class="tab-btn active" data-tab="overview">Visão Geral</button>
+                    <button class="tab-btn" data-tab="files">Arquivos & Upload</button>
+                    <button class="tab-btn" data-tab="albums">Álbuns</button>
+                    <button class="tab-btn" data-tab="api">API Key & Quickstart</button>
+                    <button class="tab-btn" data-tab="messages">Mensagens <span id="tab-msg-badge" class="badge badge-danger hidden" style="margin-left:4px;padding:1px 6px;font-size:0.7rem;">0</span></button>
+                    <button class="tab-btn" data-tab="billing">Assinatura & Pagamentos</button>
+                    <button class="tab-btn" data-tab="account">Conta & Privacidade</button>
+                </div>
+
+                <!-- TAB 1: OVERVIEW -->
+                <div class="tab-panel" id="tab-overview">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-label">Plano Atual</div>
+                            <div class="stat-value" id="stat-plan" style="font-size:1.25rem;">—</div>
+                            <div class="stat-sub" id="stat-plan-sub">—</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Armazenamento</div>
+                            <div class="stat-value" id="stat-storage">0 B</div>
+                            <div class="stat-sub" id="stat-storage-sub">de 0 B</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Arquivos Ativos</div>
+                            <div class="stat-value" id="stat-files">0</div>
+                            <div class="stat-sub">em nuvem (GCS)</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Validade do Ciclo</div>
+                            <div class="stat-value" id="stat-expires" style="font-size:1.2rem;">—</div>
+                            <div class="stat-sub" id="stat-expires-sub">—</div>
+                        </div>
+                    </div>
+
+                    <div class="card mb-3">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">Uso de Armazenamento</div>
+                                <div class="card-subtitle" id="storage-bar-label">0% utilizado</div>
+                            </div>
+                            <a href="/pricing" class="btn btn-secondary btn-sm">Aumentar Espaço</a>
+                        </div>
+                        <div class="progress-track">
+                            <div class="progress-fill" id="storage-progress-fill" style="width:0%"></div>
+                        </div>
+                        <div id="category-breakdown" class="flex gap-3 mt-2" style="flex-wrap:wrap;font-size:0.82rem;color:var(--text-secondary);"></div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">Primeiros Passos</div>
+                                <div class="card-subtitle">Comece a integrar o SnapID em poucos minutos</div>
+                            </div>
+                        </div>
+                        <div class="checklist" id="onboarding-checklist"></div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: FILES & UPLOAD -->
+                <div class="tab-panel hidden" id="tab-files">
+                    <div class="card mb-3" id="upload-card">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">Enviar Arquivos</div>
+                                <div class="card-subtitle">Arraste um ou vários arquivos (até 10 GB cada · upload resumable automático)</div>
+                            </div>
+                        </div>
+                        <div id="readonly-upload-notice" class="banner banner-warning hidden" style="margin-bottom:14px;padding:12px 14px;">
+                            <div class="banner-content">
+                                <p style="color:#fcd34d;">Modo somente leitura ativo: novos uploads estão pausados. Você pode visualizar e baixar seus arquivos normalmente ou <a href="/pricing">contratar um plano</a>.</p>
+                            </div>
+                        </div>
+                        <div class="form-row mb-2">
+                            <div class="form-group" style="margin-bottom:0;">
+                                <label class="form-label">Visibilidade</label>
+                                <select class="form-select" id="up-visibility">
+                                    <option value="public">Público (link direto)</option>
+                                    <option value="protected">Protegido (requer URL assinada)</option>
+                                    <option value="private">Privado (somente via API Key)</option>
+                                </select>
+                            </div>
+                            <div class="form-group" style="margin-bottom:0;">
+                                <label class="form-label">Álbum (opcional)</label>
+                                <select class="form-select" id="up-album">
+                                    <option value="">Sem álbum</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="dropzone" id="dropzone">
+                            <div style="font-size:1.8rem;margin-bottom:6px;">☁️</div>
+                            <div style="font-weight:700;">Clique ou arraste arquivos aqui</div>
+                            <div class="text-muted" style="font-size:0.82rem;margin-top:4px;">Imagens, vídeos, áudios, PDFs, ZIPs — até 10 GB por arquivo</div>
+                            <input type="file" id="file-input" multiple class="hidden">
+                        </div>
+                        <div class="upload-queue" id="upload-queue"></div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Meus Arquivos (<span id="files-total-count">0</span>)</div>
+                            <button class="btn btn-secondary btn-sm" id="btn-files-zip">📦 Baixar Tudo (.ZIP)</button>
+                        </div>
+                        <div class="filters-bar">
+                            <input class="form-input" id="filter-search" placeholder="Buscar por nome...">
+                            <select class="form-select" id="filter-category">
+                                <option value="">Todas categorias</option>
+                                <option value="image">Imagens</option>
+                                <option value="video">Vídeos</option>
+                                <option value="audio">Áudios</option>
+                                <option value="document">Documentos</option>
+                                <option value="other">Outros</option>
+                            </select>
+                            <select class="form-select" id="filter-album">
+                                <option value="">Todos os álbuns</option>
+                            </select>
+                            <button class="btn btn-ghost btn-sm" id="btn-refresh-files">↻ Atualizar</button>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="snap-table">
+                                <thead>
+                                    <tr>
+                                        <th>Arquivo</th>
+                                        <th>Categoria</th>
+                                        <th>Álbum</th>
+                                        <th>Visibilidade</th>
+                                        <th>Tamanho</th>
+                                        <th style="text-align:right;">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="files-tbody">
+                                    <tr><td colspan="6" class="text-center text-secondary">Carregando arquivos...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="flex items-center justify-between mt-2">
+                            <span class="text-muted" style="font-size:0.82rem;" id="files-page-info"></span>
+                            <div class="flex gap-2">
+                                <button class="btn btn-secondary btn-sm" id="btn-prev-page" disabled>← Anterior</button>
+                                <button class="btn btn-secondary btn-sm" id="btn-next-page" disabled>Próxima →</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 3: ALBUMS -->
+                <div class="tab-panel hidden" id="tab-albums">
+                    <div class="card mb-3">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">Criar Novo Álbum</div>
+                                <div class="card-subtitle">Agrupe seus arquivos em pastas virtuais via painel ou API</div>
+                            </div>
+                        </div>
+                        <form id="create-album-form" class="form-row">
+                            <div class="form-group" style="margin-bottom:0;">
+                                <label class="form-label">Nome do álbum</label>
+                                <input class="form-input" id="album-name" required maxlength="100" placeholder="Ex: Produtos 2026">
+                            </div>
+                            <div class="form-group" style="margin-bottom:0;">
+                                <label class="form-label">Descrição (opcional)</label>
+                                <div class="flex gap-2">
+                                    <input class="form-input" id="album-desc" maxlength="255" placeholder="Imagens do catálogo">
+                                    <button type="submit" class="btn btn-primary" id="btn-create-album">Criar</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="albums-grid" id="albums-grid"></div>
+                </div>
+
+                <!-- TAB 4: API KEY & QUICKSTART -->
+                <div class="tab-panel hidden" id="tab-api">
+                    <div class="card mb-3">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">Sua Chave de API (API Key)</div>
+                                <div class="card-subtitle">Envie no header <code class="mono">X-API-Key</code> em todas as requisições autenticadas</div>
+                            </div>
+                        </div>
+                        <div class="key-display">
+                            <code id="api-key-text">sk_••••••••••••••••</code>
+                            <button class="btn btn-secondary btn-sm" id="btn-toggle-key">Revelar</button>
+                            <button class="btn btn-primary btn-sm" id="btn-copy-key">Copiar</button>
+                        </div>
+                    </div>
+
+                    <div class="card mb-3">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">Slug Amigável (URLs Personalizadas)</div>
+                                <div class="card-subtitle">Seus novos arquivos ganharão links limpos: <code class="mono" id="slug-preview">/u/seu-nome/image/arquivo.png</code></div>
+                            </div>
+                        </div>
+                        <form id="slug-form" class="flex gap-2" style="max-width:480px;">
+                            <input class="form-input mono" id="slug-input" placeholder="ex: minha-empresa">
+                            <button type="submit" class="btn btn-primary" id="btn-save-slug">Salvar Slug</button>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">Quickstart Personalizado</div>
+                                <div class="card-subtitle">Exemplos prontos já configurados com a sua conta · <a href="/docs">Abrir API Playground →</a></div>
+                            </div>
+                        </div>
+                        <div class="code-box">
+                            <div class="code-box-header">
+                                <span class="mono">cURL — Upload de Arquivo</span>
+                                <button class="btn btn-ghost btn-sm" id="btn-copy-qs-curl" style="padding:3px 10px;font-size:0.75rem;">Copiar</button>
+                            </div>
+                            <pre id="qs-curl"></pre>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 4.5: MESSAGES (IN-APP INBOX & REPLY) -->
+                <div class="tab-panel hidden" id="tab-messages">
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">Central de Mensagens</div>
+                                <div class="card-subtitle">Visualize avisos da equipe SnapID e responda diretamente por aqui.</div>
+                            </div>
+                            <button class="btn btn-secondary btn-sm" id="btn-refresh-messages">↻ Atualizar</button>
+                        </div>
+                        <div class="chat-thread" id="client-chat-thread">
+                            <div class="text-secondary text-center">Carregando mensagens...</div>
+                        </div>
+                        <form id="client-reply-form">
+                            <div class="form-group">
+                                <label class="form-label">Enviar resposta para a equipe SnapID</label>
+                                <textarea class="form-textarea" id="client-reply-input" rows="3" required placeholder="Escreva sua resposta ou dúvida..."></textarea>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-muted" style="font-size:0.8rem;">Sua resposta aparece instantaneamente no painel da equipe.</span>
+                                <button type="submit" class="btn btn-primary" id="client-reply-btn">Enviar Resposta →</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- TAB 5: BILLING & PAYMENTS -->
+                <div class="tab-panel hidden" id="tab-billing">
+                    <div class="card mb-3">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">Resumo da Assinatura</div>
+                                <div class="card-subtitle" id="billing-sub-summary">Carregando...</div>
+                            </div>
+                            <a href="/pricing" class="btn btn-primary">Contratar / Alterar Plano</a>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Histórico de Pagamentos</div>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="snap-table">
+                                <thead>
+                                    <tr>
+                                        <th>Data</th>
+                                        <th>Descrição</th>
+                                        <th>Valor</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="payments-tbody">
+                                    <tr><td colspan="4" class="text-center text-secondary">Carregando pagamentos...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 6: ACCOUNT & PRIVACY -->
+                <div class="tab-panel hidden" id="tab-account">
+                    <div class="card mb-3">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">Dados da Conta e Faturamento</div>
+                                <div class="card-subtitle">Estes dados pré-preenchem automaticamente o checkout de Pix e Boleto</div>
+                            </div>
+                        </div>
+                        <form id="profile-form">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label">Nome</label>
+                                    <input class="form-input" id="prof-name" required>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">WhatsApp</label>
+                                    <input class="form-input" id="prof-whatsapp">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label">CPF ou CNPJ</label>
+                                    <input class="form-input" id="prof-doc" placeholder="000.000.000-00">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">CEP</label>
+                                    <input class="form-input" id="prof-cep" placeholder="00000-000">
+                                </div>
+                            </div>
+                            <div class="form-row-3">
+                                <div class="form-group">
+                                    <label class="form-label">Rua</label>
+                                    <input class="form-input" id="prof-street">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Número</label>
+                                    <input class="form-input" id="prof-number">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">UF</label>
+                                    <input class="form-input" id="prof-uf" maxlength="2">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label">Bairro</label>
+                                    <input class="form-input" id="prof-neighborhood">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Cidade</label>
+                                    <input class="form-input" id="prof-city">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary" id="btn-save-profile">Salvar Alterações</button>
+                        </form>
+                    </div>
+
+                    <div class="danger-zone">
+                        <h3 style="color:#fca5a5;font-size:1.05rem;font-weight:700;margin-bottom:6px;">Zona de Perigo — Exclusão de Conta</h3>
+                        <p class="text-secondary mb-2" style="font-size:0.86rem;">
+                            Você tem controle total sobre seus dados. Baixe seu backup completo em ZIP ou exclua permanentemente sua conta, API Key e todos os arquivos armazenados no Google Cloud Storage.
+                        </p>
+                        <div class="flex gap-2" style="flex-wrap:wrap;">
+                            <button class="btn btn-secondary" id="btn-danger-zip">📦 Baixar Backup (.ZIP) Primeiro</button>
+                            <button class="btn btn-danger" onclick="SnapID.openDeleteAccountModal()">🗑️ Excluir Minha Conta Permanentemente</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="snap-footer"></div>
+
+    <script src="/legal-modal.js"></script>
+    <script src="/assets/app.js"></script>
+    <script src="/assets/components.js"></script>
+    <script>
+        let usageData = null;
+        let albumsList = [];
+        let filesList = [];
+        let filesTotal = 0;
+        let filesOffset = 0;
+        const FILES_LIMIT = 15;
+        let keyRevealed = false;
+
+        // ---- Tab Switching ----
+        function activateTab(tabId) {
+            document.querySelectorAll('#dash-tabs .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${tabId}`));
+            if (window.location.hash !== `#${tabId}`) {
+                history.replaceState(null, '', `#${tabId}`);
+            }
+            if (tabId === 'files') loadFiles();
+            if (tabId === 'albums') loadAlbums();
+            if (tabId === 'messages') loadClientMessages(true);
+            if (tabId === 'billing') loadPayments();
+        }
+
+        document.querySelectorAll('#dash-tabs .tab-btn').forEach(btn => {
+            btn.onclick = () => activateTab(btn.dataset.tab);
+        });
+
+        // ---- Render Lifecycle Banner & Permissions ----
+        function renderLifecycleBanner(acc) {
+            const host = document.getElementById('lifecycle-banner');
+            const st = acc.account_state;
+            const paywallScreen = document.getElementById('paywall-screen');
+            const mainContent = document.getElementById('dash-main-content');
+
+            paywallScreen.classList.add('hidden');
+            mainContent.classList.remove('hidden');
+
+            if (acc.can_activate_trial) {
+                host.innerHTML = `
+                    <div class="banner banner-trial">
+                        <div class="banner-content">
+                            <h3>🎉 Você tem direito a 30 dias grátis com 2 GB!</h3>
+                            <p>Ative seu teste gratuito agora mesmo sem cartão de crédito e comece a enviar arquivos imediatamente.</p>
+                        </div>
+                        <div class="banner-actions">
+                            <button class="btn btn-primary" id="btn-activate-legacy-trial">Ativar 30 Dias Grátis (2 GB)</button>
+                        </div>
+                    </div>`;
+                document.getElementById('btn-activate-legacy-trial').onclick = async () => {
+                    const res = await SnapID.apiFetch('/api/trial/activate', { method: 'POST' });
+                    if (res.ok && res.data.success) {
+                        SnapID.toast('Teste grátis de 30 dias ativado!', 'success');
+                        await loadDashboard();
+                    } else {
+                        SnapID.toast(res.data?.error || 'Erro ao ativar trial.', 'error');
+                    }
+                };
+                return;
+            }
+
+            if (st.state === 'trial') {
+                host.innerHTML = `
+                    <div class="banner banner-trial">
+                        <div class="banner-content">
+                            <h3>Teste Grátis Ativo — restam ${st.days_remaining} dia(s) (até ${SnapID.formatDateBR(st.expires_at)})</h3>
+                            <p>Aproveite seus 2 GB completos. Após os 30 dias, você poderá contratar um plano ou continuar por mais 30 dias em modo somente leitura para baixar seus arquivos.</p>
+                        </div>
+                        <div class="banner-actions">
+                            <a href="/pricing" class="btn btn-primary btn-sm">Contratar Plano</a>
+                        </div>
+                    </div>`;
+            } else if (st.state === 'grace_readonly') {
+                host.innerHTML = `
+                    <div class="banner banner-warning">
+                        <div class="banner-content">
+                            <h3>⚠️ Modo Somente Leitura — restam ${st.days_remaining} dia(s) (até ${SnapID.formatDateBR(st.grace_ends_at)})</h3>
+                            <p>Seu período ${st.is_trial ? 'de teste grátis' : 'de assinatura'} terminou. Você pode visualizar e baixar todos os seus arquivos ou excluir sua conta. Novos uploads estão pausados até contratar um plano.</p>
+                        </div>
+                        <div class="banner-actions">
+                            <a href="/pricing" class="btn btn-primary btn-sm">Contratar Plano</a>
+                            <button class="btn btn-secondary btn-sm" id="banner-zip-btn">📦 Baixar Tudo (.ZIP)</button>
+                            <button class="btn btn-danger-outline btn-sm" onclick="SnapID.openDeleteAccountModal()">Excluir Conta</button>
+                        </div>
+                    </div>`;
+                document.getElementById('banner-zip-btn').onclick = (e) => SnapID.downloadAllZip(e.currentTarget);
+            } else if (st.state === 'paywall_locked') {
+                host.innerHTML = '';
+                paywallScreen.classList.remove('hidden');
+                mainContent.classList.add('hidden');
+                document.getElementById('paywall-desc').textContent =
+                    `Seus arquivos continuam retidos com segurança até ${SnapID.formatDateBR(st.lock_ends_at)} (${st.days_remaining} dias restantes). Contrate qualquer plano para reativar imediatamente sua conta e links públicos, ou exclua sua conta permanentemente.`;
+            } else {
+                host.innerHTML = '';
+            }
+
+            // Toggle write controls in UI
+            const canWrite = st.permissions?.can_write;
+            document.getElementById('dropzone').classList.toggle('disabled', !canWrite);
+            document.getElementById('readonly-upload-notice').classList.toggle('hidden', canWrite);
+            document.getElementById('btn-create-album').disabled = !canWrite;
+            document.getElementById('btn-save-slug').disabled = !canWrite;
+        }
+
+        // ---- Load Main Dashboard Data ----
+        async function loadDashboard() {
+            const acc = await SnapID.refreshAccount();
+            if (!acc) {
+                document.getElementById('dash-guest').classList.remove('hidden');
+                document.getElementById('dash-app').classList.add('hidden');
+                return;
+            }
+            document.getElementById('dash-guest').classList.add('hidden');
+            document.getElementById('dash-app').classList.remove('hidden');
+
+            document.getElementById('dash-greeting').textContent = `Olá, ${acc.name || acc.email.split('@')[0]}`;
+            document.getElementById('dash-email-sub').textContent = acc.email;
+
+            renderLifecycleBanner(acc);
+            populateProfileAndApi(acc);
+
+            if (acc.account_state.state === 'paywall_locked') return;
+
+            const [uRes] = await Promise.all([
+                SnapID.apiFetch('/api/usage'),
+                loadAlbums(),
+            ]);
+
+            if (uRes.ok && uRes.data.success) {
+                usageData = uRes.data.data;
+                renderOverview(acc, usageData);
+            }
+
+            const hashTab = window.location.hash.replace('#', '');
+            if (['overview', 'files', 'albums', 'api', 'messages', 'billing', 'account'].includes(hashTab)) {
+                activateTab(hashTab);
+            }
+            updateMessagesBadge(acc.unread_messages_count || 0);
+        }
+
+        function renderOverview(acc, u) {
+            document.getElementById('stat-plan').textContent = u.plan || 'Sem plano';
+            const stateLabels = {
+                trial: 'Teste grátis (30 dias)',
+                active: u.billing_cycle === 'annual' ? 'Assinatura anual' : 'Assinatura mensal',
+                grace_readonly: 'Somente leitura (+30d)',
+                paywall_locked: 'Bloqueado',
+                no_plan: 'Nenhum plano ativo',
+            };
+            document.getElementById('stat-plan-sub').textContent = stateLabels[u.status] || '';
+
+            document.getElementById('stat-storage').textContent = u.storage.used_formatted;
+            document.getElementById('stat-storage-sub').textContent = `de ${u.storage.limit_formatted} (${u.storage.usage_percent}%)`;
+            document.getElementById('stat-files').textContent = u.files.total;
+
+            if (u.status === 'grace_readonly') {
+                document.getElementById('stat-expires').textContent = SnapID.formatDateBR(u.grace_ends_at);
+                document.getElementById('stat-expires-sub').textContent = `Fim do somente leitura (${u.days_remaining}d)`;
+            } else {
+                document.getElementById('stat-expires').textContent = SnapID.formatDateBR(u.expires_at);
+                document.getElementById('stat-expires-sub').textContent = u.days_remaining ? `Restam ${u.days_remaining} dia(s)` : '—';
+            }
+
+            const fill = document.getElementById('storage-progress-fill');
+            fill.style.width = `${u.storage.usage_percent}%`;
+            fill.className = 'progress-fill ' + (u.storage.usage_percent > 90 ? 'danger' : (u.storage.usage_percent > 75 ? 'warn' : ''));
+            document.getElementById('storage-bar-label').textContent = `${u.storage.used_formatted} de ${u.storage.limit_formatted} (${u.storage.usage_percent}%)`;
+
+            const bd = u.files.breakdown || [];
+            document.getElementById('category-breakdown').innerHTML = bd.length
+                ? bd.map(b => `<span><strong>${b.category}</strong>: ${b.count} arq. (${b.size_formatted})</span>`).join('')
+                : '<span>Nenhum arquivo enviado ainda.</span>';
+
+            document.getElementById('billing-sub-summary').textContent =
+                `Plano: ${u.plan} · Status: ${stateLabels[u.status] || u.status} · Vencimento: ${SnapID.formatDateBR(u.expires_at)}`;
+
+            // Onboarding checklist
+            const items = [
+                { done: true, label: 'Conta criada e API Key gerada', action: `<span class="badge badge-success">Concluído</span>` },
+                { done: u.files.total > 0, label: 'Enviar seu primeiro arquivo (Painel ou API)', action: `<button class="btn btn-secondary btn-sm" onclick="activateTab('files')">Enviar Arquivo</button>` },
+                { done: Boolean(acc.slug), label: 'Configurar seu Slug Amigável (/u/seu-nome/...)', action: `<button class="btn btn-secondary btn-sm" onclick="activateTab('api')">Configurar</button>` },
+                { done: u.status === 'active' && !u.is_trial, label: 'Escolher um plano pago para produção', action: `<a href="/pricing" class="btn btn-primary btn-sm">Ver Planos</a>` },
+            ];
+            document.getElementById('onboarding-checklist').innerHTML = items.map(it => `
+                <div class="check-row ${it.done ? 'done' : ''}">
+                    <span>${it.done ? '✅' : '⬜'} ${it.label}</span>
+                    <div>${it.done ? '<span class="badge badge-success">OK</span>' : it.action}</div>
+                </div>
+            `).join('');
+        }
+
+        // ---- Files & Upload ----
+        async function loadFiles() {
+            const cat = document.getElementById('filter-category').value;
+            const alb = document.getElementById('filter-album').value;
+            const search = document.getElementById('filter-search').value.trim().toLowerCase();
+
+            const qs = new URLSearchParams({ limit: FILES_LIMIT, offset: filesOffset });
+            if (cat) qs.set('category', cat);
+            if (alb) qs.set('album_id', alb);
+
+            const res = await SnapID.apiFetch(`/api/files?${qs.toString()}`);
+            const tbody = document.getElementById('files-tbody');
+            if (!res.ok || !res.data.success) {
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger">${SnapID.escapeHtml(res.data?.error || 'Erro ao carregar arquivos.')}</td></tr>`;
+                return;
+            }
+
+            filesTotal = res.data.total || 0;
+            filesList = (res.data.data || []).filter(f => !search || f.title.toLowerCase().includes(search));
+            document.getElementById('files-total-count').textContent = filesTotal;
+
+            const canWrite = SnapID.state.account?.account_state?.permissions?.can_write;
+
+            if (!filesList.length) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center text-secondary">Nenhum arquivo encontrado.</td></tr>';
+            } else {
+                tbody.innerHTML = filesList.map(f => {
+                    const thumb = f.category === 'image' && f.public_url
+                        ? `<img class="file-thumb" src="${SnapID.escapeHtml(f.public_url)}" alt="">`
+                        : `<span class="file-thumb">${f.category === 'video' ? '🎬' : f.category === 'audio' ? '🎵' : f.category === 'document' ? '📄' : '📦'}</span>`;
+                    const visBadge = f.visibility === 'public' ? 'badge-success' : (f.visibility === 'protected' ? 'badge-warning' : 'badge-neutral');
+                    return `
+                        <tr>
+                            <td>
+                                <div class="flex items-center gap-2">
+                                    ${thumb}
+                                    <div>
+                                        <div style="font-weight:600;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${SnapID.escapeHtml(f.title)}">${SnapID.escapeHtml(f.title)}</div>
+                                        <div class="mono text-muted" style="font-size:0.72rem;">${f.uuid.slice(0, 12)}… · ${SnapID.formatDateBR(f.created_at)}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="badge badge-neutral">${f.category}</span></td>
+                            <td>${f.album_name ? SnapID.escapeHtml(f.album_name) : '<span class="text-muted">—</span>'}</td>
+                            <td><span class="badge ${visBadge}">${f.visibility}</span></td>
+                            <td class="mono">${f.size_formatted}</td>
+                            <td style="text-align:right;white-space:nowrap;">
+                                ${f.public_url ? `<a href="${SnapID.escapeHtml(f.public_url)}" target="_blank" class="btn btn-ghost btn-sm" title="Abrir">↗</a>` : ''}
+                                <button class="btn btn-secondary btn-sm" onclick="copyFileUrl('${f.uuid}', '${SnapID.escapeHtml(f.public_url || '')}', '${f.visibility}')">Copiar Link</button>
+                                ${canWrite ? `<button class="btn btn-danger-outline btn-sm" onclick="deleteFile('${f.uuid}')">Excluir</button>` : ''}
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            const start = filesTotal === 0 ? 0 : filesOffset + 1;
+            const end = Math.min(filesOffset + FILES_LIMIT, filesTotal);
+            document.getElementById('files-page-info').textContent = `Exibindo ${start}–${end} de ${filesTotal}`;
+            document.getElementById('btn-prev-page').disabled = filesOffset === 0;
+            document.getElementById('btn-next-page').disabled = filesOffset + FILES_LIMIT >= filesTotal;
+        }
+
+        window.copyFileUrl = async function (uuid, publicUrl, visibility) {
+            if (visibility === 'protected') {
+                const res = await SnapID.apiFetch(`/api/files/${uuid}/signed-url`, {
+                    method: 'POST',
+                    body: JSON.stringify({ expires_in: 3600 }),
+                });
+                if (res.ok && res.data.success) {
+                    SnapID.copyText(res.data.data.signed_url, 'URL assinada (1h) copiada!');
+                } else {
+                    SnapID.toast(res.data?.error || 'Erro ao gerar URL assinada.', 'error');
+                }
+                return;
+            }
+            SnapID.copyText(publicUrl, 'Link público copiado!');
+        };
+
+        window.deleteFile = async function (uuid) {
+            if (!confirm('Excluir este arquivo permanentemente?')) return;
+            const res = await SnapID.apiFetch(`/api/files/${uuid}`, { method: 'DELETE' });
+            if (res.ok && res.data.success) {
+                SnapID.toast('Arquivo excluído.', 'success');
+                loadFiles();
+                loadDashboard();
+            } else {
+                SnapID.toast(res.data?.error || 'Erro ao excluir arquivo.', 'error');
+            }
+        };
+
+        // Upload handling (Direct for <= 20MB, Resumable GCS for > 20MB)
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('file-input');
+
+        dropzone.onclick = () => fileInput.click();
+        dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('dragover');
+            handleFilesUpload(e.dataTransfer.files);
+        });
+        fileInput.onchange = () => {
+            handleFilesUpload(fileInput.files);
+            fileInput.value = '';
+        };
+
+        async function handleFilesUpload(fileList) {
+            const files = Array.from(fileList || []);
+            if (!files.length) return;
+            const queue = document.getElementById('upload-queue');
+            const visibility = document.getElementById('up-visibility').value;
+            const albumId = document.getElementById('up-album').value;
+
+            for (const file of files) {
+                const item = document.createElement('div');
+                item.className = 'upload-item';
+                item.innerHTML = `<div class="flex justify-between"><strong>${SnapID.escapeHtml(file.name)}</strong><span class="mono text-secondary" data-st>Enviando...</span></div>
+                    <div class="progress-track mt-1" style="height:6px;"><div class="progress-fill" data-bar style="width:15%"></div></div>`;
+                queue.prepend(item);
+
+                const stEl = item.querySelector('[data-st]');
+                const barEl = item.querySelector('[data-bar]');
+
+                try {
+                    if (file.size <= 20 * 1024 * 1024) {
+                        const fd = new FormData();
+                        fd.append('file', file);
+                        fd.append('visibility', visibility);
+                        if (albumId) fd.append('album_id', albumId);
+                        const res = await SnapID.apiFetch('/upload', { method: 'POST', body: fd });
+                        if (!res.ok || !res.data.success) throw new Error(res.data?.error || 'Falha no upload');
+                        barEl.style.width = '100%';
+                        stEl.textContent = '✓ Concluído';
+                        stEl.style.color = 'var(--accent)';
+                    } else {
+                        // Resumable upload for large files
+                        stEl.textContent = 'Iniciando sessão...';
+                        const initRes = await SnapID.apiFetch('/api/upload/resumable/init', {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                filename: file.name,
+                                mime_type: file.type || 'application/octet-stream',
+                                file_size: file.size,
+                            }),
+                        });
+                        if (!initRes.ok || !initRes.data.success) throw new Error(initRes.data?.error || 'Falha ao iniciar upload');
+                        const { upload_url, uuid, storage_path, category } = initRes.data.data;
+
+                        await new Promise((resolve, reject) => {
+                            const xhr = new XMLHttpRequest();
+                            xhr.open('PUT', upload_url, true);
+                            xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+                            xhr.upload.onprogress = (ev) => {
+                                if (ev.lengthComputable) {
+                                    const pct = Math.round((ev.loaded / ev.total) * 100);
+                                    barEl.style.width = `${pct}%`;
+                                    stEl.textContent = `${pct}%`;
+                                }
+                            };
+                            xhr.onload = () => (xhr.status >= 200 && xhr.status < 300) ? resolve() : reject(new Error(`GCS HTTP ${xhr.status}`));
+                            xhr.onerror = () => reject(new Error('Erro de rede no upload direto'));
+                            xhr.send(file);
+                        });
+
+                        stEl.textContent = 'Finalizando...';
+                        const finRes = await SnapID.apiFetch('/api/upload/resumable/finalize', {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                uuid, storage_path, filename: file.name,
+                                mime_type: file.type || 'application/octet-stream',
+                                category, visibility, album_id: albumId || undefined,
+                            }),
+                        });
+                        if (!finRes.ok || !finRes.data.success) throw new Error(finRes.data?.error || 'Falha ao finalizar');
+                        barEl.style.width = '100%';
+                        stEl.textContent = '✓ Concluído';
+                        stEl.style.color = 'var(--accent)';
+                    }
+                } catch (err) {
+                    barEl.classList.add('danger');
+                    barEl.style.width = '100%';
+                    stEl.textContent = '✕ ' + err.message;
+                    stEl.style.color = 'var(--danger)';
+                }
+            }
+
+            loadFiles();
+            loadDashboard();
+        }
+
+        document.getElementById('filter-category').onchange = () => { filesOffset = 0; loadFiles(); };
+        document.getElementById('filter-album').onchange = () => { filesOffset = 0; loadFiles(); };
+        document.getElementById('filter-search').oninput = () => loadFiles();
+        document.getElementById('btn-refresh-files').onclick = () => loadFiles();
+        document.getElementById('btn-prev-page').onclick = () => { filesOffset = Math.max(0, filesOffset - FILES_LIMIT); loadFiles(); };
+        document.getElementById('btn-next-page').onclick = () => { filesOffset += FILES_LIMIT; loadFiles(); };
+
+        // ---- Albums CRUD ----
+        async function loadAlbums() {
+            const res = await SnapID.apiFetch('/api/albums');
+            if (!res.ok || !res.data.success) return;
+            albumsList = res.data.data || [];
+
+            const optionsHtml = '<option value="">Sem álbum</option>' + albumsList.map(a => `<option value="${a.id}">${SnapID.escapeHtml(a.name)}</option>`).join('');
+            document.getElementById('up-album').innerHTML = optionsHtml;
+            document.getElementById('filter-album').innerHTML = '<option value="">Todos os álbuns</option>' + albumsList.map(a => `<option value="${a.id}">${SnapID.escapeHtml(a.name)}</option>`).join('');
+
+            const canWrite = SnapID.state.account?.account_state?.permissions?.can_write;
+            const grid = document.getElementById('albums-grid');
+            if (!albumsList.length) {
+                grid.innerHTML = '<div class="card text-secondary">Nenhum álbum criado ainda.</div>';
+                return;
+            }
+            grid.innerHTML = albumsList.map(a => `
+                <div class="card">
+                    <div class="flex justify-between items-center mb-1">
+                        <strong style="font-size:1rem;">🗂️ ${SnapID.escapeHtml(a.name)}</strong>
+                        <span class="badge badge-neutral">${a.file_count} arq.</span>
+                    </div>
+                    <p class="text-secondary mb-2" style="font-size:0.84rem;min-height:20px;">${SnapID.escapeHtml(a.description || 'Sem descrição')}</p>
+                    <div class="mono text-muted mb-2" style="font-size:0.78rem;">${a.total_size_formatted}</div>
+                    <div class="flex gap-2">
+                        <button class="btn btn-secondary btn-sm" onclick="filterByAlbum(${a.id})">Ver Arquivos</button>
+                        ${canWrite ? `<button class="btn btn-danger-outline btn-sm" onclick="deleteAlbum(${a.id})">Excluir</button>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        window.filterByAlbum = function (albumId) {
+            document.getElementById('filter-album').value = String(albumId);
+            filesOffset = 0;
+            activateTab('files');
+        };
+
+        window.deleteAlbum = async function (albumId) {
+            if (!confirm('Excluir este álbum? Os arquivos serão mantidos sem álbum.')) return;
+            const res = await SnapID.apiFetch(`/api/albums/${albumId}`, { method: 'DELETE' });
+            if (res.ok && res.data.success) {
+                SnapID.toast('Álbum excluído.', 'success');
+                loadAlbums();
+            } else {
+                SnapID.toast(res.data?.error || 'Erro ao excluir álbum.', 'error');
+            }
+        };
+
+        document.getElementById('create-album-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const res = await SnapID.apiFetch('/api/albums', {
+                method: 'POST',
+                body: JSON.stringify({
+                    name: document.getElementById('album-name').value.trim(),
+                    description: document.getElementById('album-desc').value.trim() || undefined,
+                }),
+            });
+            if (res.ok && res.data.success) {
+                document.getElementById('album-name').value = '';
+                document.getElementById('album-desc').value = '';
+                SnapID.toast('Álbum criado!', 'success');
+                loadAlbums();
+            } else {
+                SnapID.toast(res.data?.error || 'Erro ao criar álbum.', 'error');
+            }
+        };
+
+        // ---- API Key, Slug & Profile ----
+        function populateProfileAndApi(acc) {
+            const key = SnapID.getApiKey();
+            document.getElementById('api-key-text').textContent = keyRevealed ? key : SnapID.maskKey(key);
+            document.getElementById('slug-input').value = acc.slug || '';
+            document.getElementById('slug-preview').textContent = `/u/${acc.slug || 'seu-nome'}/image/arquivo.png`;
+
+            const origin = window.location.origin;
+            document.getElementById('qs-curl').textContent =
+`curl -X POST ${origin}/upload \\
+  -H "X-API-Key: ${key}" \\
+  -F "file=@foto.png" \\
+  -F "visibility=public"`;
+
+            const b = acc.billing || {};
+            document.getElementById('prof-name').value = acc.name || '';
+            document.getElementById('prof-whatsapp').value = acc.whatsapp || '';
+            document.getElementById('prof-doc').value = b.document_number ? SnapID.maskCpfCnpj(b.document_number) : '';
+            document.getElementById('prof-cep').value = b.zip_code ? SnapID.maskCep(b.zip_code) : '';
+            document.getElementById('prof-street').value = b.street_name || '';
+            document.getElementById('prof-number').value = b.street_number || '';
+            document.getElementById('prof-uf').value = b.federal_unit || '';
+            document.getElementById('prof-neighborhood').value = b.neighborhood || '';
+            document.getElementById('prof-city').value = b.city || '';
+        }
+
+        document.getElementById('btn-toggle-key').onclick = (e) => {
+            keyRevealed = !keyRevealed;
+            document.getElementById('api-key-text').textContent = keyRevealed ? SnapID.getApiKey() : SnapID.maskKey(SnapID.getApiKey());
+            e.currentTarget.textContent = keyRevealed ? 'Ocultar' : 'Revelar';
+        };
+        document.getElementById('btn-copy-key').onclick = () => SnapID.copyText(SnapID.getApiKey(), 'API Key copiada!');
+        document.getElementById('btn-copy-qs-curl').onclick = () => SnapID.copyText(document.getElementById('qs-curl').textContent, 'Comando cURL copiado!');
+
+        document.getElementById('slug-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const res = await SnapID.apiFetch('/api/client/slug', {
+                method: 'PUT',
+                body: JSON.stringify({ slug: document.getElementById('slug-input').value.trim() }),
+            });
+            if (res.ok && res.data.success) {
+                SnapID.toast('Slug salvo com sucesso!', 'success');
+                await loadDashboard();
+            } else {
+                SnapID.toast(res.data?.error || 'Erro ao salvar slug.', 'error');
+            }
+        };
+
+        // Profile masks & ViaCEP
+        document.getElementById('prof-doc').addEventListener('input', (e) => e.target.value = SnapID.maskCpfCnpj(e.target.value));
+        document.getElementById('prof-whatsapp').addEventListener('input', (e) => e.target.value = SnapID.maskPhone(e.target.value));
+        document.getElementById('prof-cep').addEventListener('input', async (e) => {
+            e.target.value = SnapID.maskCep(e.target.value);
+            const digits = e.target.value.replace(/\D/g, '');
+            if (digits.length === 8) {
+                const addr = await SnapID.lookupViaCEP(digits);
+                if (addr) {
+                    document.getElementById('prof-street').value = addr.street_name;
+                    document.getElementById('prof-neighborhood').value = addr.neighborhood;
+                    document.getElementById('prof-city').value = addr.city;
+                    document.getElementById('prof-uf').value = addr.federal_unit;
+                }
+            }
+        });
+
+        document.getElementById('profile-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const res = await SnapID.apiFetch('/api/account/profile', {
+                method: 'PUT',
+                body: JSON.stringify({
+                    name: document.getElementById('prof-name').value.trim(),
+                    whatsapp: document.getElementById('prof-whatsapp').value.trim(),
+                    document_number: document.getElementById('prof-doc').value.replace(/\D/g, ''),
+                    zip_code: document.getElementById('prof-cep').value.replace(/\D/g, ''),
+                    street_name: document.getElementById('prof-street').value.trim(),
+                    street_number: document.getElementById('prof-number').value.trim(),
+                    neighborhood: document.getElementById('prof-neighborhood').value.trim(),
+                    city: document.getElementById('prof-city').value.trim(),
+                    federal_unit: document.getElementById('prof-uf').value.trim().toUpperCase(),
+                }),
+            });
+            if (res.ok && res.data.success) {
+                SnapID.toast('Dados salvos com sucesso!', 'success');
+                SnapID.refreshAccount();
+            } else {
+                SnapID.toast(res.data?.error || 'Erro ao salvar perfil.', 'error');
+            }
+        };
+
+        // ---- Client In-App Messages & Replies ----
+        function updateMessagesBadge(count) {
+            const b = document.getElementById('tab-msg-badge');
+            if (!b) return;
+            if (count > 0) {
+                b.textContent = count > 9 ? '9+' : String(count);
+                b.classList.remove('hidden');
+            } else {
+                b.classList.add('hidden');
+            }
+        }
+
+        async function loadClientMessages(markRead = false) {
+            const thread = document.getElementById('client-chat-thread');
+            const res = await SnapID.apiFetch('/api/messages');
+            if (!res.ok || !res.data.success) {
+                thread.innerHTML = '<div class="text-danger text-center">Falha ao carregar mensagens.</div>';
+                return;
+            }
+            const items = res.data.data || [];
+            if (!items.length) {
+                thread.innerHTML = '<div class="text-secondary text-center" style="padding:24px;">Nenhuma mensagem ainda. Envie uma mensagem abaixo caso precise falar com nossa equipe!</div>';
+            } else {
+                thread.innerHTML = items.map(m => {
+                    const isClient = m.sender_type === 'client';
+                    const dt = new Date(m.created_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+                    const chBadge = !isClient
+                        ? (m.channel === 'email' ? '<span class="badge badge-cyan" style="padding:1px 6px;font-size:0.68rem;">E-mail</span>' : '<span class="badge badge-success" style="padding:1px 6px;font-size:0.68rem;">Sistema</span>')
+                        : '';
+                    return `
+                        <div class="chat-bubble ${isClient ? 'from-client' : 'from-admin'}">
+                            <div class="chat-meta">
+                                <strong>${isClient ? 'Você' : SnapID.escapeHtml(m.admin_name || 'Equipe SnapID')}</strong>
+                                ${chBadge}
+                                <span class="mono">${dt}</span>
+                            </div>
+                            ${m.subject ? `<div style="font-weight:700;margin-bottom:4px;">${SnapID.escapeHtml(m.subject)}</div>` : ''}
+                            <div style="white-space:pre-wrap;">${SnapID.escapeHtml(m.message)}</div>
+                        </div>
+                    `;
+                }).join('');
+                thread.scrollTop = thread.scrollHeight;
+            }
+
+            if (markRead && res.data.unread_count > 0) {
+                await SnapID.apiFetch('/api/messages/read', { method: 'PUT' });
+                updateMessagesBadge(0);
+                if (SnapID.state.account) {
+                    SnapID.state.account.unread_messages_count = 0;
+                    SnapID.renderNavbar('dashboard');
+                }
+            }
+        }
+
+        document.getElementById('btn-refresh-messages').onclick = () => loadClientMessages(true);
+
+        document.getElementById('client-reply-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const input = document.getElementById('client-reply-input');
+            const btn = document.getElementById('client-reply-btn');
+            const text = input.value.trim();
+            if (!text) return;
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> Enviando...';
+            try {
+                const res = await SnapID.apiFetch('/api/messages/reply', {
+                    method: 'POST',
+                    body: JSON.stringify({ message: text }),
+                });
+                if (!res.ok || !res.data.success) {
+                    SnapID.toast(res.data?.error || 'Falha ao enviar resposta.', 'error');
+                    return;
+                }
+                input.value = '';
+                SnapID.toast('Resposta enviada!', 'success');
+                await loadClientMessages(true);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Enviar Resposta →';
+            }
+        };
+
+        // ---- Payments History ----
+        async function loadPayments() {
+            const res = await SnapID.apiFetch('/api/payments/history');
+            const tbody = document.getElementById('payments-tbody');
+            if (!res.ok || !res.data.success) {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center text-danger">Erro ao carregar pagamentos.</td></tr>';
+                return;
+            }
+            const list = res.data.data || [];
+            if (!list.length) {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center text-secondary">Nenhum pagamento registrado ainda.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = list.map(p => {
+                const cls = p.status === 'approved' ? 'badge-success' : (p.status === 'pending' ? 'badge-warning' : 'badge-danger');
+                return `
+                    <tr>
+                        <td>${SnapID.formatDateBR(p.paid_at || p.created_at)}</td>
+                        <td>${SnapID.escapeHtml(p.description || p.plan || 'Assinatura')}</td>
+                        <td class="mono">${SnapID.formatBRL(p.amount)}</td>
+                        <td><span class="badge ${cls}">${p.status}</span></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ZIP buttons
+        ['btn-top-zip', 'btn-files-zip', 'btn-danger-zip'].forEach(id => {
+            document.getElementById(id).onclick = (e) => SnapID.downloadAllZip(e.currentTarget);
+        });
+
+        // Show payment feedback from redirect query
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('payment') === 'success') {
+            SnapID.toast('Pagamento confirmado! Sua assinatura foi ativada.', 'success', 5000);
+        }
+
+        SnapID.onAuthChange((st) => {
+            if (st.loaded && !st.account) {
+                document.getElementById('dash-guest').classList.remove('hidden');
+                document.getElementById('dash-app').classList.add('hidden');
+            } else if (st.account && document.getElementById('dash-app').classList.contains('hidden')) {
+                loadDashboard();
+            }
+        });
+
+        SnapID.renderNavbar('dashboard');
+        SnapID.renderFooter();
+        loadDashboard();
+    </script>
+</body>
+</html>

@@ -1,542 +1,400 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SnapID - Hospedagem de Imagens</title>
-    <link rel="icon" href="https://opengptx.com.br/wp-content/uploads/2025/03/cropped-logo-ico-e1741383241280-32x32.png"
-        sizes="32x32" />
+    <title>SnapID — API de Armazenamento de Arquivos em Nuvem</title>
+    <meta name="description" content="Envie, organize e sirva arquivos até 10 GB com uma única requisição HTTP. Teste grátis por 30 dias com 2 GB sem cartão de crédito.">
+    <link rel="stylesheet" href="/assets/theme.css">
+    <link rel="stylesheet" href="/legal-modal.css">
     <style>
-        :root {
-            --primary: #2d3436;
-            --accent: #0984e3;
-            --bg: #f5f6fa;
-            --card-bg: #ffffff;
-            --text: #2d3436;
-            --border: #dfe6e9;
+        .hero {
+            padding: 76px 0 64px;
+            background: radial-gradient(ellipse 75% 50% at 50% -10%, rgba(16, 185, 129, 0.16), transparent 70%);
+            border-bottom: 1px solid var(--border);
         }
-
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: var(--bg);
-            color: var(--text);
-            margin: 0;
-            display: flex;
-            flex-direction: column;
+        .hero-grid {
+            display: grid;
+            grid-template-columns: 1.05fr 0.95fr;
+            gap: 44px;
             align-items: center;
-            min-height: 100vh;
         }
-
-        .container {
-            width: 100%;
-            max-width: 900px;
-            padding: 20px;
-            box-sizing: border-box;
-            flex: 1;
+        .hero h1 {
+            font-size: clamp(2.1rem, 4.2vw, 3.35rem);
+            font-weight: 800;
+            line-height: 1.1;
+            letter-spacing: -0.03em;
+            margin: 16px 0 18px;
         }
-
-        header {
-            text-align: center;
-            margin-bottom: 40px;
-            margin-top: 40px;
+        .hero h1 span {
+            background: linear-gradient(135deg, #34d399, #38bdf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
         }
-
-        h1 {
-            font-size: 2.5rem;
-            margin: 0;
-            color: var(--primary);
+        .hero-lead {
+            font-size: 1.06rem;
+            color: var(--text-secondary);
+            max-width: 540px;
+            margin-bottom: 28px;
         }
-
-        .card {
-            background: var(--card-bg);
-            border-radius: 12px;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
-            padding: 30px;
-            margin-bottom: 20px;
-        }
-
-        .api-key-section {
-            text-align: center;
-        }
-
-        .btn {
-            background-color: var(--accent);
-            color: white;
-            border: none;
-            padding: 10px 20px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 1rem;
-            transition: background 0.2s;
-        }
-
-        .btn:hover {
-            background-color: #0077d6;
-        }
-
-        .btn-secondary {
-            background-color: #00b894;
-        }
-
-        .btn-secondary:hover {
-            background-color: #00a884;
-        }
-
-        .key-input-group {
+        .hero-ctas {
             display: flex;
-            gap: 10px;
-            justify-content: center;
             flex-wrap: wrap;
-            margin-bottom: 15px;
+            gap: 12px;
+            margin-bottom: 24px;
         }
-
-        .key-input {
-            padding: 10px;
-            border-radius: 6px;
-            border: 1px solid var(--border);
-            width: 320px;
-            font-family: monospace;
-            font-size: 0.9rem;
-        }
-
-        .key-display {
-            margin-top: 10px;
-            font-family: monospace;
-            background: #eee;
-            padding: 10px;
-            border-radius: 4px;
-            display: none;
-            word-break: break-all;
-            font-size: 0.85rem;
-        }
-
-        .upload-area {
-            border: 2px dashed var(--border);
-            border-radius: 8px;
-            padding: 40px;
-            text-align: center;
-            cursor: pointer;
-            transition: border-color 0.2s, background 0.2s;
-            position: relative;
-        }
-
-        .upload-area:hover,
-        .upload-area.dragover {
-            border-color: var(--accent);
-            background-color: rgba(9, 132, 227, 0.05);
-        }
-
-        .upload-area input[type="file"] {
-            position: absolute;
-            width: 100%;
-            height: 100%;
-            top: 0;
-            left: 0;
-            opacity: 0;
-            cursor: pointer;
-        }
-
-        .options {
-            margin-top: 20px;
+        .hero-trust {
             display: flex;
-            justify-content: center;
-            gap: 15px;
-            align-items: center;
+            flex-wrap: wrap;
+            gap: 18px;
+            font-size: 0.84rem;
+            color: var(--text-muted);
         }
+        .hero-trust span { display: inline-flex; align-items: center; gap: 6px; }
+        .hero-trust strong { color: var(--text-secondary); }
 
-        select {
-            padding: 8px;
-            border-radius: 4px;
-            border: 1px solid var(--border);
+        .code-tabs {
+            display: flex;
+            gap: 6px;
         }
-
-        .result-card {
-            display: none;
+        .code-tab {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-muted);
+            padding: 4px 10px;
+            border-radius: 5px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: var(--font-mono);
         }
-
-        .results-grid {
+        .code-tab.active {
+            background: var(--bg-surface);
+            border-color: var(--border-strong);
+            color: var(--text-primary);
+        }
+        .response-preview {
+            border-top: 1px solid var(--border);
+            background: #080a0f;
+            padding: 14px 16px;
+            font-size: 0.78rem;
+            color: #94a3b8;
+        }
+        .section {
+            padding: 72px 0;
+        }
+        .section-head {
+            text-align: center;
+            max-width: 680px;
+            margin: 0 auto 44px;
+        }
+        .section-head h2 {
+            font-size: clamp(1.6rem, 3vw, 2.2rem);
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            margin: 10px 0 12px;
+        }
+        .section-head p {
+            color: var(--text-secondary);
+            font-size: 0.98rem;
+        }
+        .steps-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
-            gap: 15px;
+            gap: 20px;
         }
-
-        .result-item {
-            background: #f9f9f9;
+        .step-num {
+            width: 34px;
+            height: 34px;
             border-radius: 8px;
-            overflow: hidden;
-            text-align: center;
-        }
-
-        .result-item img {
-            width: 100%;
-            height: 120px;
-            object-fit: cover;
-            display: block;
-        }
-
-        .result-actions {
-            padding: 10px;
-        }
-
-        .btn-group {
-            display: flex;
-            gap: 5px;
-        }
-
-        .btn-copy {
-            background-color: var(--accent);
-            color: white;
-            border: none;
-            padding: 6px 12px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 0.85rem;
-            transition: background 0.2s;
-            flex: 1;
-        }
-
-        .btn-copy:hover {
-            background-color: #0077d6;
-        }
-
-        .btn-copy.copied {
-            background-color: #00b894;
-        }
-
-        .btn-delete {
-            background-color: #d63031;
-            color: white;
-            border: none;
-            padding: 6px 12px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 0.85rem;
-            transition: background 0.2s;
-            flex: 1;
-        }
-
-        .btn-delete:hover {
-            background-color: #c0392b;
-        }
-
-        .error {
-            color: #d63031;
-            margin-top: 10px;
-            text-align: center;
-        }
-
-        .loading {
-            display: none;
+            background: var(--accent-soft);
+            border: 1px solid var(--accent-border);
             color: var(--accent);
-            margin-top: 10px;
-            text-align: center;
+            font-family: var(--font-mono);
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 14px;
         }
-
-        .image-count {
-            color: #636e72;
-            font-size: 0.9rem;
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
         }
-
-        .file-count {
-            text-align: center;
-            color: #636e72;
-            margin-top: 10px;
-            font-size: 0.9rem;
+        .feature-icon {
+            font-size: 1.45rem;
+            margin-bottom: 10px;
+            display: inline-block;
         }
-
-        .progress-bar {
-            height: 4px;
-            background: #dfe6e9;
-            border-radius: 2px;
-            margin-top: 10px;
-            overflow: hidden;
-            display: none;
+        .lifecycle-box {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(56, 189, 248, 0.06));
+            border: 1px solid var(--accent-border);
+            border-radius: var(--radius-xl);
+            padding: 36px;
         }
-
-        .progress-bar .fill {
-            height: 100%;
-            background: var(--accent);
-            transition: width 0.3s;
+        .lifecycle-phases {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            margin: 24px 0 28px;
         }
-
-        footer {
-            width: 100%;
-            text-align: center;
-            padding: 20px;
-            background: var(--card-bg);
-            border-top: 1px solid var(--border);
-            color: #636e72;
-            font-size: 0.9rem;
+        .phase-card {
+            background: rgba(9, 9, 11, 0.65);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 18px;
         }
-
-        footer a {
-            color: var(--accent);
-            text-decoration: none;
+        .phase-card h4 {
+            font-size: 0.96rem;
+            margin: 8px 0 6px;
         }
-
-        footer a:hover {
-            text-decoration: underline;
+        .phase-card p {
+            font-size: 0.84rem;
+            color: var(--text-secondary);
+        }
+        @media (max-width: 960px) {
+            .hero-grid, .steps-grid, .features-grid, .lifecycle-phases {
+                grid-template-columns: 1fr;
+            }
+            .hero { padding: 48px 0; }
         }
     </style>
 </head>
-
 <body>
+    <div id="snap-navbar"></div>
 
-    <div class="container">
-        <header>
-            <h1>SnapID</h1>
-            <p>Hospedagem de imagens simples, rápida e minimalista.</p>
-            <p><a href="docs.html">Documentação da API</a></p>
-            <p><a href="upload.html">Enviar Imagem</a></p>
-        </header>
-
-        <div class="card api-key-section">
-            <h3>Sua Chave de API</h3>
-            <p>Gere uma nova chave ou cole uma existente para ver suas imagens.</p>
-            <div class="key-input-group">
-                <input type="text" id="apiKeyInput" class="key-input" placeholder="Cole sua Chave de API aqui...">
-                <button class="btn" id="loadImagesBtn">Carregar Minhas Imagens</button>
-            </div>
-            <button class="btn btn-secondary" id="generateKeyBtn">Gerar Nova Chave</button>
-            <div class="key-display" id="keyDisplay"></div>
-        </div>
-
-        <div class="card api-key-section">
-            <h3>Enviar Imagens</h3>
-            <div class="upload-area" id="dropZone">
-                <p>Arraste e solte imagens aqui ou clique para selecionar</p>
-                <input type="file" id="fileInput" accept="image/*" multiple>
-            </div>
-            <div class="file-count" id="fileCount"></div>
-            <div class="options">
-                <label>Excluir automaticamente:</label>
-                <select id="expirationSelect">
-                    <option value="">Nunca</option>
-                    <option value="60">1 Minuto</option>
-                    <option value="300">5 Minutos</option>
-                    <option value="3600">1 Hora</option>
-                    <option value="86400">1 Dia</option>
-                </select>
-            </div>
-            <div class="progress-bar" id="progressBar">
-                <div class="fill" id="progressFill"></div>
-            </div>
-            <div class="loading" id="loading">Enviando...</div>
-            <div class="error" id="errorMsg"></div>
-        </div>
-
-        <div class="card result-card" id="resultCard">
-            <h3>Minhas Imagens <span class="image-count" id="imageCount"></span></h3>
-            <div class="results-grid" id="resultsContainer"></div>
-        </div>
-    </div>
-
-    <footer>
-        <p>© 2026 <strong>LevyPA®</strong> | <a href="https://opengptx.com.br" target="_blank">opengptx.com.br</a></p>
-    </footer>
-
-    <script>
-        const generateKeyBtn = document.getElementById('generateKeyBtn');
-        const keyDisplay = document.getElementById('keyDisplay');
-        const apiKeyInput = document.getElementById('apiKeyInput');
-        const loadImagesBtn = document.getElementById('loadImagesBtn');
-        const fileInput = document.getElementById('fileInput');
-        const dropZone = document.getElementById('dropZone');
-        const expirationSelect = document.getElementById('expirationSelect');
-        const loading = document.getElementById('loading');
-        const errorMsg = document.getElementById('errorMsg');
-        const resultCard = document.getElementById('resultCard');
-        const resultsContainer = document.getElementById('resultsContainer');
-        const imageCount = document.getElementById('imageCount');
-        const fileCountDisplay = document.getElementById('fileCount');
-        const progressBar = document.getElementById('progressBar');
-        const progressFill = document.getElementById('progressFill');
-
-        let apiKey = localStorage.getItem('snapid_key');
-        if (apiKey) {
-            apiKeyInput.value = apiKey;
-            showKey(apiKey);
-            loadMyImages();
-        }
-
-        function showKey(key) {
-            keyDisplay.textContent = 'Chave Atual: ' + key;
-            keyDisplay.style.display = 'block';
-            generateKeyBtn.textContent = 'Gerar Nova Chave';
-        }
-
-        async function loadMyImages() {
-            const key = apiKeyInput.value.trim();
-            if (!key) { alert('Por favor, insira uma Chave de API'); return; }
-
-            apiKey = key;
-            localStorage.setItem('snapid_key', apiKey);
-            showKey(apiKey);
-
-            try {
-                const res = await fetch(`/api/my-images?key=${apiKey}`);
-                const data = await res.json();
-
-                if (data.success) {
-                    resultsContainer.innerHTML = '';
-                    if (data.count > 0) {
-                        resultCard.style.display = 'block';
-                        imageCount.textContent = `(${data.count})`;
-                        data.data.forEach(img => addResult(img, false));
-                    } else {
-                        resultCard.style.display = 'none';
-                    }
-                } else {
-                    alert(data.error || 'Falha ao carregar imagens');
-                }
-            } catch (err) {
-                alert('Erro ao carregar imagens');
-            }
-        }
-
-        loadImagesBtn.addEventListener('click', loadMyImages);
-
-        generateKeyBtn.addEventListener('click', async () => {
-            try {
-                const res = await fetch('/api/key', { method: 'POST' });
-                const data = await res.json();
-                if (data.success) {
-                    apiKey = data.apiKey;
-                    localStorage.setItem('snapid_key', apiKey);
-                    apiKeyInput.value = apiKey;
-                    showKey(apiKey);
-                    resultsContainer.innerHTML = '';
-                    resultCard.style.display = 'none';
-                }
-            } catch (err) {
-                alert('Erro ao gerar chave');
-            }
-        });
-
-        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
-        dropZone.addEventListener('dragleave', () => { dropZone.classList.remove('dragover'); });
-        dropZone.addEventListener('drop', (e) => {
-            e.preventDefault();
-            dropZone.classList.remove('dragover');
-            if (e.dataTransfer.files.length) handleUpload(e.dataTransfer.files);
-        });
-
-        fileInput.addEventListener('change', (e) => {
-            if (e.target.files.length) {
-                fileCountDisplay.textContent = `${e.target.files.length} arquivo(s) selecionado(s)`;
-                handleUpload(e.target.files);
-            }
-        });
-
-        async function handleUpload(files) {
-            if (!apiKey) { errorMsg.textContent = 'Por favor, gere uma Chave de API primeiro.'; return; }
-
-            errorMsg.textContent = '';
-            loading.style.display = 'block';
-            progressBar.style.display = 'block';
-            progressFill.style.width = '0%';
-
-            const expiration = expirationSelect.value;
-            let completed = 0;
-            const total = files.length;
-            let hasErrors = false;
-
-            for (const file of files) {
-                const formData = new FormData();
-                formData.append('image', file);
-                if (expiration) formData.append('expiration', expiration);
-
-                try {
-                    const res = await fetch(`/upload?key=${apiKey}`, { method: 'POST', body: formData });
-                    const data = await res.json();
-
-                    if (data.success) {
-                        resultCard.style.display = 'block';
-                        addResult(data.data, true);
-                    } else {
-                        hasErrors = true;
-                        errorMsg.textContent = data.error || 'Falha no envio de ' + file.name;
-                    }
-                } catch (err) {
-                    hasErrors = true;
-                    errorMsg.textContent = 'Erro de rede ao enviar ' + file.name;
-                }
-
-                completed++;
-                progressFill.style.width = `${(completed / total) * 100}%`;
-            }
-
-            loading.style.display = 'none';
-            fileCountDisplay.textContent = '';
-            fileInput.value = '';
-
-            setTimeout(() => {
-                progressBar.style.display = 'none';
-                progressFill.style.width = '0%';
-            }, 1000);
-
-            if (!hasErrors) {
-                errorMsg.textContent = '';
-            }
-        }
-
-        function addResult(imgData, prepend = true) {
-            const item = document.createElement('div');
-            item.className = 'result-item';
-            item.setAttribute('data-id', imgData.id);
-            item.innerHTML = `
-            <a href="${imgData.url}" target="_blank">
-                <img src="${imgData.url}" alt="Imagem">
-            </a>
-            <div class="result-actions">
-                <div class="btn-group">
-                    <button class="btn-copy" onclick="copyUrl(this, '${imgData.url}')">Copiar</button>
-                    <button class="btn-delete" onclick="deleteImage(this, '${imgData.id}')">Excluir</button>
+    <!-- HERO -->
+    <section class="hero">
+        <div class="container hero-grid">
+            <div>
+                <span class="badge badge-success">
+                    <span class="status-dot dot-success"></span>
+                    30 dias grátis · 2 GB · Sem cartão de crédito
+                </span>
+                <h1>Armazenamento em nuvem feito para <span>sua API</span></h1>
+                <p class="hero-lead">
+                    Envie imagens, vídeos, PDFs e arquivos de até <strong>10 GB</strong> em uma única requisição HTTP. URLs públicas, links amigáveis, URLs assinadas e álbuns prontos em segundos.
+                </p>
+                <div class="hero-ctas">
+                    <button class="btn btn-primary btn-lg" id="hero-start-btn">Começar Grátis (30 dias)</button>
+                    <a href="/pricing" class="btn btn-secondary btn-lg">Ver Planos e Preços</a>
+                    <a href="/docs" class="btn btn-ghost btn-lg">Explorar API →</a>
+                </div>
+                <div class="hero-trust">
+                    <span>✓ <strong>Ativação instantânea</strong> com API Key</span>
+                    <span>✓ <strong>Pix, Cartão ou Boleto</strong></span>
+                    <span>✓ <strong>Backup ZIP</strong> com 1 clique</span>
                 </div>
             </div>
-        `;
 
-            if (prepend) {
-                resultsContainer.prepend(item);
+            <!-- Interactive API Preview -->
+            <div class="code-box" style="box-shadow: var(--shadow-lg);">
+                <div class="code-box-header">
+                    <div class="code-tabs">
+                        <button class="code-tab active" data-lang="curl">cURL</button>
+                        <button class="code-tab" data-lang="js">JavaScript</button>
+                        <button class="code-tab" data-lang="py">Python</button>
+                    </div>
+                    <button class="btn btn-ghost btn-sm" id="copy-hero-code" style="padding:3px 10px;font-size:0.75rem;">Copiar</button>
+                </div>
+                <pre id="hero-code-block"></pre>
+                <div class="response-preview mono">
+                    <div style="color:var(--accent);margin-bottom:6px;">HTTP/1.1 201 Created · 142ms</div>
+                    <pre style="padding:0;font-size:0.76rem;color:#cbd5e1;">{
+  "success": true,
+  "data": {
+    "uuid": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+    "public_url": "https://snapid.com.br/file/7c9e6679.png",
+    "friendly_url": "https://snapid.com.br/u/sua-app/image/banner.png",
+    "size_formatted": "1.42 MB"
+  }
+}</pre>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section class="section">
+        <div class="container">
+            <div class="section-head">
+                <span class="badge badge-cyan">Simples do começo ao fim</span>
+                <h2>Da criação da conta ao primeiro upload em 3 passos</h2>
+                <p>Sem configuração complexa de buckets, IAM ou políticas CORS. O SnapID entrega uma API REST pronta para produção.</p>
+            </div>
+            <div class="steps-grid">
+                <div class="card">
+                    <div class="step-num">01</div>
+                    <h3 class="card-title mb-1">Crie sua conta grátis</h3>
+                    <p class="card-subtitle">Informe nome, e-mail e WhatsApp. Sem cartão de crédito. Sua chave <code class="mono">sk_...</code> e 2 GB de teste são liberados na hora.</p>
+                </div>
+                <div class="card">
+                    <div class="step-num">02</div>
+                    <h3 class="card-title mb-1">Envie via Painel ou API</h3>
+                    <p class="card-subtitle">Use o Painel web, o API Playground interativo ou faça um <code class="mono">POST /upload</code> a partir de Node, Python, PHP ou n8n.</p>
+                </div>
+                <div class="card">
+                    <div class="step-num">03</div>
+                    <h3 class="card-title mb-1">Escale quando precisar</h3>
+                    <p class="card-subtitle">Gostou? Escolha um plano de 20 GB a 1 TB com pagamento via Pix, Cartão ou Boleto — sem perder nenhum arquivo enviado no teste.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section class="section" style="padding-top:12px;">
+        <div class="container">
+            <div class="section-head">
+                <span class="badge badge-neutral">Infraestrutura Google Cloud Storage</span>
+                <h2>Tudo o que seu app precisa para gerenciar mídia e documentos</h2>
+            </div>
+            <div class="features-grid">
+                <div class="card">
+                    <span class="feature-icon">⚡</span>
+                    <h3 class="card-title mb-1">Uploads até 10 GB</h3>
+                    <p class="card-subtitle">Upload direto via multipart ou sessões <em>resumable</em> direto para o Google Cloud Storage com barra de progresso.</p>
+                </div>
+                <div class="card">
+                    <span class="feature-icon">🔐</span>
+                    <h3 class="card-title mb-1">Controle de Visibilidade</h3>
+                    <p class="card-subtitle">Arquivos públicos, protegidos com URLs assinadas temporárias ou privados acessíveis apenas com sua API Key.</p>
+                </div>
+                <div class="card">
+                    <span class="feature-icon">🗂️</span>
+                    <h3 class="card-title mb-1">Álbuns e Slugs Amigáveis</h3>
+                    <p class="card-subtitle">Organize em pastas virtuais e entregue links limpos no formato <code class="mono">/u/seu-nome/image/arquivo.png</code>.</p>
+                </div>
+                <div class="card">
+                    <span class="feature-icon">🧪</span>
+                    <h3 class="card-title mb-1">API Playground Integrado</h3>
+                    <p class="card-subtitle">Teste endpoints reais direto na documentação com exemplos já preenchidos com a sua chave.</p>
+                </div>
+                <div class="card">
+                    <span class="feature-icon">📦</span>
+                    <h3 class="card-title mb-1">Exportação ZIP Completa</h3>
+                    <p class="card-subtitle">Seus dados são seus. Baixe todos os seus arquivos organizados por categoria em um único ZIP quando quiser.</p>
+                </div>
+                <div class="card">
+                    <span class="feature-icon">⏱️</span>
+                    <h3 class="card-title mb-1">Expiração Automática</h3>
+                    <p class="card-subtitle">Defina TTL em segundos no upload para arquivos temporários que se limpam sozinhos.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- TRANSPARENT TRIAL LIFECYCLE -->
+    <section class="section" style="padding-top:16px;">
+        <div class="container">
+            <div class="lifecycle-box">
+                <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;">
+                    <div>
+                        <span class="badge badge-success mb-1">Transparência total</span>
+                        <h2 style="font-size:1.7rem;font-weight:800;margin-top:6px;">Teste grátis de verdade — sem pegadinhas</h2>
+                        <p class="text-secondary mt-1">Você sabe exatamente o que acontece em cada etapa do período de teste.</p>
+                    </div>
+                    <button class="btn btn-primary btn-lg" id="bottom-start-btn">Criar Conta Grátis Agora</button>
+                </div>
+                <div class="lifecycle-phases">
+                    <div class="phase-card">
+                        <span class="badge badge-success">Dias 1 a 30</span>
+                        <h4>Teste Completo (2 GB)</h4>
+                        <p>Acesso total à API, uploads até 10 GB (dentro da cota), álbuns, URLs assinadas e links amigáveis. Sem cartão de crédito.</p>
+                    </div>
+                    <div class="phase-card">
+                        <span class="badge badge-warning">Dias 31 a 60</span>
+                        <h4>+30 Dias Somente Leitura</h4>
+                        <p>Não contratou ainda? Seus arquivos e links continuam visíveis por mais 30 dias para você baixar tudo em ZIP, excluir sua conta ou assinar um plano.</p>
+                    </div>
+                    <div class="phase-card">
+                        <span class="badge badge-danger">Após o Dia 60</span>
+                        <h4>Retenção Segura (+30 dias)</h4>
+                        <p>A conta é pausada mantendo seus dados guardados por mais 30 dias caso decida voltar. Você também pode excluir sua conta a qualquer momento.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div id="snap-footer"></div>
+
+    <script src="/legal-modal.js"></script>
+    <script src="/assets/app.js"></script>
+    <script src="/assets/components.js"></script>
+    <script>
+        const origin = window.location.origin;
+        const snippets = {
+            curl: `curl -X POST ${origin}/upload \\
+  -H "X-API-Key: sk_sua_chave_aqui" \\
+  -F "file=@banner.png" \\
+  -F "visibility=public"`,
+            js: `const form = new FormData();
+form.append('file', fileInput.files[0]);
+form.append('visibility', 'public');
+
+const res = await fetch('${origin}/upload', {
+  method: 'POST',
+  headers: { 'X-API-Key': 'sk_sua_chave_aqui' },
+  body: form
+});
+const { data } = await res.json();
+console.log(data.public_url);`,
+            py: `import requests
+
+res = requests.post(
+    '${origin}/upload',
+    headers={'X-API-Key': 'sk_sua_chave_aqui'},
+    files={'file': open('banner.png', 'rb')},
+    data={'visibility': 'public'}
+)
+print(res.json()['data']['public_url'])`
+        };
+
+        let activeLang = 'curl';
+        const codeEl = document.getElementById('hero-code-block');
+        function renderHeroCode() {
+            const key = SnapID.getApiKey() || 'sk_sua_chave_aqui';
+            codeEl.textContent = snippets[activeLang].replace(/sk_sua_chave_aqui/g, key);
+        }
+
+        document.querySelectorAll('.code-tab').forEach(btn => {
+            btn.onclick = () => {
+                activeLang = btn.dataset.lang;
+                document.querySelectorAll('.code-tab').forEach(b => b.classList.toggle('active', b === btn));
+                renderHeroCode();
+            };
+        });
+
+        document.getElementById('copy-hero-code').onclick = () => {
+            SnapID.copyText(codeEl.textContent, 'Código copiado!');
+        };
+
+        function handleStartClick() {
+            if (SnapID.state.account) {
+                window.location.href = '/dashboard';
             } else {
-                resultsContainer.appendChild(item);
+                SnapID.openAuthModal('register', () => {
+                    window.location.href = '/dashboard';
+                });
             }
         }
+        document.getElementById('hero-start-btn').onclick = handleStartClick;
+        document.getElementById('bottom-start-btn').onclick = handleStartClick;
 
-        function copyUrl(btn, url) {
-            navigator.clipboard.writeText(url).then(() => {
-                btn.textContent = 'Copiado!';
-                btn.classList.add('copied');
-                setTimeout(() => {
-                    btn.textContent = 'Copiar';
-                    btn.classList.remove('copied');
-                }, 2000);
-            });
-        }
-
-        async function deleteImage(btn, imageId) {
-            if (!confirm('Tem certeza de que deseja excluir esta imagem?')) return;
-
-            btn.textContent = '...';
-            try {
-                const res = await fetch(`/image/${imageId}?key=${apiKey}`, { method: 'DELETE' });
-                const data = await res.json();
-
-                if (data.success) {
-                    const item = btn.closest('.result-item');
-                    item.remove();
-                } else {
-                    alert(data.error || 'Falha ao excluir');
-                    btn.textContent = 'Excluir';
-                }
-            } catch (err) {
-                alert('Erro ao excluir imagem');
-                btn.textContent = 'Excluir';
+        SnapID.onAuthChange(() => {
+            renderHeroCode();
+            if (SnapID.state.account) {
+                document.getElementById('hero-start-btn').textContent = 'Acessar Meu Painel →';
+                document.getElementById('bottom-start-btn').textContent = 'Ir para o Painel →';
             }
-        }
+        });
+
+        SnapID.renderNavbar('home');
+        SnapID.renderFooter();
+        renderHeroCode();
+        SnapID.refreshAccount();
     </script>
-
 </body>
-
 </html>

@@ -1,14 +1,15 @@
-# SnapID - Ecosystem PM2
-# Arquivo de configuração para PM2
+// SnapID v2 - Ecosystem PM2
+// Arquivo de configuração para PM2
 
 module.exports = {
   apps: [{
     name: 'snapid',
     script: 'server.js',
-    instances: 1,
+    instances: 2,
     autorestart: true,
     watch: false,
-    max_memory_restart: '500M',
+    // 2GB para suportar uploads grandes via streaming
+    max_memory_restart: '2G',
     env: {
       NODE_ENV: 'development',
       PORT: 3000
@@ -20,6 +21,11 @@ module.exports = {
     error_file: './logs/err.log',
     out_file: './logs/out.log',
     log_file: './logs/combined.log',
-    time: true
+    time: true,
+    // Graceful shutdown
+    kill_timeout: 10000,
+    listen_timeout: 8000,
+    // Node.js flags para uploads grandes
+    node_args: '--max-old-space-size=2048',
   }]
 };

@@ -1,0 +1,166 @@
+# SnapID v2 - Portainer Stack (Docker Swarm)
+# Deploy via Portainer ou docker stack deploy
+
+version: "3.7"
+
+services:
+  # Aplicação SnapID
+  snapid:
+    image: levypa/snapid:latest
+    container_name: snapid-app
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - TZ=America/Sao_Paulo
+      - LANGUAGE_CODE=${LANGUAGE_CODE:-pt-BR}
+      - TIME_ZONE=${TIME_ZONE:-America/Sao_Paulo}
+      # MySQL
+      - MYSQL_HOST=snapid-mysql
+      - MYSQL_PORT=3306
+      - MYSQL_USER=snapid_user
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-snapid_secret_2024}
+      - MYSQL_DATABASE=snapid_db
+      # URLs
+      - BASE_URL=https://snapid.com.br
+      - CDN_URL=https://snapid.com.br
+      - ALLOWED_ORIGINS=https://snapid.com.br,https://phpmyadmin.snapid.com.br
+      # Google Cloud Storage
+      - GOOGLE_CLOUD_PROJECT_ID=${GOOGLE_CLOUD_PROJECT_ID:-storage-485723}
+      - GOOGLE_CLOUD_BUCKET_NAME=${GOOGLE_CLOUD_BUCKET_NAME:-snapid}
+      - GOOGLE_CLOUD_CREDENTIALS_JSON=${GOOGLE_CLOUD_CREDENTIALS_JSON}
+      # Segurança
+      - SIGNED_URL_SECRET=${SIGNED_URL_SECRET:-change-in-production}
+      # Mercado Pago
+      - MP_ACCESS_TOKEN=${MP_ACCESS_TOKEN}
+      - MP_PUBLIC_KEY=${MP_PUBLIC_KEY}
+      - MP_WEBHOOK_SECRET=${MP_WEBHOOK_SECRET}
+      # Resend (Email)
+      - RESEND_API_KEY=${RESEND_API_KEY}
+      - RESEND_FROM_EMAIL=${RESEND_FROM_EMAIL:-noreply@snapid.com.br}
+      - RESEND_FROM_NAME=${RESEND_FROM_NAME:-SnapID}
+    volumes:
+      - snapid_tmp_uploads:/app/tmp_uploads
+    depends_on:
+      - snapid-mysql
+    networks:
+      - network_public
+    deploy:
+      mode: replicated
+      replicas: 1
+      update_config:
+        parallelism: 1
+        delay: 10s
+        order: start-first
+        failure_action: rollback
+      rollback_config:
+        parallelism: 1
+        delay: 5s
+      placement:
+        constraints:
+          - node.role == manager
+      resources:
+        limits:
+          cpus: "2"
+          memory: 2048M
+      labels:
+            - "traefik.enable=true"
+            - "traefik.http.routers.snapid.rule=Host(`snapid.com.br`) || Host(`www.snapid.com.br`)"
+            - "traefik.http.routers.snapid.entrypoints=websecure"
+            - "traefik.http.routers.snapid.tls=true"
+            - "traefik.http.routers.snapid.tls.certresolver=letsencryptresolver"
+            - "traefik.http.routers.snapid.service=snapid"
+            - "traefik.http.services.snapid.loadbalancer.server.port=3000"
+            - "traefik.http.services.snapid.loadbalancer.passHostHeader=true"
+  # MySQL 8.0
+  snapid-mysql:
+    image: mysql:8.0
+    container_name: snapid-mysql
+    restart: unless-stopped
+    environment:
+      - TZ=America/Sao_Paulo
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-root_secret_2024}
+      - MYSQL_DATABASE=snapid_db
+      - MYSQL_USER=snapid_user
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-snapid_secret_2024}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --default-authentication-plugin=mysql_native_password
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "snapid_user", "-p${MYSQL_PASSWORD:-snapid_secret_2024}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - network_public
+    deploy:
+      mode: replicated
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+      resources:
+        limits:
+          cpus: "1"
+          memory: 1024M
+
+  # phpMyAdmin
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: snapid-phpmyadmin
+    restart: unless-stopped
+    environment:
+      - PMA_HOST=snapid-mysql
+      - PMA_PORT=3306
+      - PMA_ARBITRARY=0
+      - UPLOAD_LIMIT=512M
+      - MEMORY_LIMIT=512M
+      - MAX_EXECUTION_TIME=600
+    depends_on:
+      - snapid-mysql
+    networks:
+      - network_public
+    deploy:
+      mode: replicated
+      replicas: 1
+      update_config:
+        parallelism: 1
+        delay: 10s
+        order: start-first
+        failure_action: rollback
+      rollback_config:
+        parallelism: 1
+        delay: 5s
+      placement:
+        constraints:
+          - node.role == manager
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.phpmyadmin.rule=Host(`phpmyadmin.snapid.com.br`)"
+        - "traefik.http.routers.phpmyadmin.entrypoints=websecure"
+        - "traefik.http.routers.phpmyadmin.tls=true"
+        - "traefik.http.routers.phpmyadmin.tls.certresolver=letsencryptresolver"
+        - "traefik.http.routers.phpmyadmin.service=phpmyadmin"
+        - "traefik.http.services.phpmyadmin.loadbalancer.server.port=80"
+        - "traefik.http.services.phpmyadmin.loadbalancer.passHostHeader=true"
+
+volumes:
+  mysql_data:
+    driver: local
+  snapid_tmp_uploads:
+    driver: local
+
+networks:
+  network_public:
+    external: true
+    name: network_public
