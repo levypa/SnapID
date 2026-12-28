@@ -144,6 +144,7 @@ app.get('/health', async (req, res) => {
             status: 'ok',
             service: 'snapid',
             database: 'connected',
+            storage_auth: gcs.getCredentialsSource ? gcs.getCredentialsSource() : 'unknown',
             uptime_seconds: Math.round(process.uptime()),
             timestamp: new Date().toISOString(),
         });
@@ -871,7 +872,14 @@ app.post('/api/upload/resumable/init', authMiddleware, checkQuota, async (req, r
         });
     } catch (err) {
         console.error('Resumable init error:', err);
-        res.status(500).json({ success: false, error: err.message });
+        const isCredErr = /default credentials|Could not load|ENOENT/i.test(err.message || '');
+        res.status(isCredErr ? 503 : 500).json({
+            success: false,
+            code: isCredErr ? 'STORAGE_UNAVAILABLE' : 'UPLOAD_INIT_ERROR',
+            error: isCredErr
+                ? 'Serviço de armazenamento temporariamente indisponível. Tente novamente em instantes.'
+                : err.message,
+        });
     }
 });
 
@@ -1098,7 +1106,14 @@ app.post('/upload', authMiddleware, upload.single('file'), checkQuota, async (re
         });
     } catch (err) {
         console.error('Upload error:', err);
-        res.status(500).json({ success: false, error: err.message });
+        const isCredErr = /default credentials|Could not load|ENOENT/i.test(err.message || '');
+        res.status(isCredErr ? 503 : 500).json({
+            success: false,
+            code: isCredErr ? 'STORAGE_UNAVAILABLE' : 'UPLOAD_ERROR',
+            error: isCredErr
+                ? 'Serviço de armazenamento temporariamente indisponível. Tente novamente em instantes.'
+                : err.message,
+        });
     } finally {
         if (req.file && req.file.path && fs.existsSync(req.file.path)) {
             fs.unlinkSync(req.file.path);

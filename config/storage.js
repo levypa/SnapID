@@ -5,9 +5,10 @@
 const { Storage } = require('@google-cloud/storage');
 const path = require('path');
 const fs = require('fs');
-const crypto = require('crypto');
 
-// Initialize GCS: prefer GOOGLE_CLOUD_CREDENTIALS_JSON env var (raw JSON or base64) in production;
+let credentialsSource = 'none';
+
+// Initialize GCS: prefer GOOGLE_CLOUD_CREDENTIALS_JSON env var (base64 or raw JSON) in production;
 // fallback to local keyFilename (snapid.json) for local development.
 function buildStorageOptions() {
     const opts = { projectId: process.env.GOOGLE_CLOUD_PROJECT_ID };
@@ -15,11 +16,25 @@ function buildStorageOptions() {
 
     if (rawCreds && rawCreds.trim()) {
         try {
-            const trimmed = rawCreds.trim();
-            const jsonStr = trimmed.startsWith('{')
-                ? trimmed
-                : Buffer.from(trimmed, 'base64').toString('utf8');
-            opts.credentials = JSON.parse(jsonStr);
+            // Strip accidental outer quotes added by Portainer/Docker env editors
+            let cleaned = rawCreds.trim();
+            if ((cleaned.startsWith('"') && cleaned.endsWith('"')) || (cleaned.startsWith("'") && cleaned.endsWith("'"))) {
+                cleaned = cleaned.slice(1, -1).trim();
+            }
+
+            const jsonStr = cleaned.startsWith('{')
+                ? cleaned
+                : Buffer.from(cleaned.replace(/\s+/g, ''), 'base64').toString('utf8');
+
+            const parsed = JSON.parse(jsonStr);
+            if (parsed.private_key && typeof parsed.private_key === 'string') {
+                parsed.private_key = parsed.private_key.replace(/\\n/g, '\n');
+            }
+            if (!opts.projectId && parsed.project_id) {
+                opts.projectId = parsed.project_id;
+            }
+            opts.credentials = parsed;
+            credentialsSource = 'env:GOOGLE_CLOUD_CREDENTIALS_JSON';
             return opts;
         } catch (err) {
             console.error('❌ Invalid GOOGLE_CLOUD_CREDENTIALS_JSON format:', err.message);
@@ -29,11 +44,15 @@ function buildStorageOptions() {
     const keyPath = path.join(__dirname, '..', process.env.GOOGLE_CLOUD_KEYFILE || 'snapid.json');
     if (fs.existsSync(keyPath)) {
         opts.keyFilename = keyPath;
+        credentialsSource = `file:${path.basename(keyPath)}`;
+    } else {
+        console.warn('⚠️ GCS credentials not configured! Set GOOGLE_CLOUD_CREDENTIALS_JSON (recommended: Base64 of snapid.json) in production.');
     }
     return opts;
 }
 
 const storage = new Storage(buildStorageOptions());
+console.log(`🔑 GCS Auth Mode: ${credentialsSource}`);
 
 const bucketName = process.env.GOOGLE_CLOUD_BUCKET_NAME || 'snapid';
 const bucket = storage.bucket(bucketName);
@@ -301,6 +320,7 @@ module.exports = {
     storage,
     bucket,
     bucketName,
+    getCredentialsSource: () => credentialsSource,
     CATEGORY_MAP,
     getCategory,
     getMaxSize,
