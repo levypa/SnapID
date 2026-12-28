@@ -78,7 +78,7 @@ app.use(express.json());
 
 // Force friendly URLs by removing .html from browser address bar
 app.use((req, res, next) => {
-    if (req.path === '/upload' || req.path === '/upload.html') {
+    if (req.method === 'GET' && (req.path === '/upload' || req.path === '/upload.html')) {
         return res.redirect(301, '/dashboard#files');
     }
     if (req.path.endsWith('.html') && req.method === 'GET') {
